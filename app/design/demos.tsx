@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { DeckEditor } from "../deck/DeckEditor";
+import { DeckEditor } from "@/components/deck/DeckEditor";
 import { DeckList } from "@/components/deck/DeckList";
-import { WordList } from "../deck/WordList";
+import { WordList } from "@/components/deck/WordList";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { Notice } from "@/components/ui/Notice";

@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { LoadingState } from "../design/LoadingState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { useDecks } from "@/lib/storage/hooks";
 

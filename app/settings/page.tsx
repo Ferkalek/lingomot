@@ -2,8 +2,8 @@
 
 import { Container } from "@/components/layout/Container";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { BackupSection } from "./BackupSection";
-import { LanguageSection } from "./LanguageSection";
+import { BackupSection } from "@/components/settings/BackupSection";
+import { LanguageSection } from "@/components/settings/LanguageSection";
 import { useT } from "@/lib/i18n/react";
 
 /** Налаштування (іконка в шапці): мова інтерфейсу й резервна копія. */

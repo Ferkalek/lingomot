@@ -12,7 +12,7 @@ import { DeckCard } from "@/components/deck/DeckCard";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Input } from "@/components/ui/Input";
 import { LevelChip } from "@/components/ui/LevelChip";
-import { LoadingState } from "./LoadingState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";

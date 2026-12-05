@@ -3,15 +3,15 @@
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AddIcon, EditIcon, FolderOffIcon, TrashIcon } from "@/components/icons";
-import { DeckEditor } from "./DeckEditor";
-import { WordList } from "./WordList";
+import { DeckEditor } from "@/components/deck/DeckEditor";
+import { WordList } from "@/components/deck/WordList";
 import { Container } from "@/components/layout/Container";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { LoadingState } from "../design/LoadingState";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Notice } from "@/components/ui/Notice";
 import { plural } from "@/lib/i18n/plural";
 import { useLocale, useT } from "@/lib/i18n/react";

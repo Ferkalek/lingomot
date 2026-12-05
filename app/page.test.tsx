@@ -1,15 +1,43 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import "fake-indexeddb/auto";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
 import { t } from "@/lib/i18n";
-import ImportPage from "./page";
+import { getRepository } from "@/lib/storage";
+import DecksPage from "./page";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const repo = getRepository();
 
-describe("/import (M2)", () => {
-  it("заголовок і форма з однією primary-кнопкою", () => {
-    render(<ImportPage />);
-    expect(screen.getByRole("heading", { level: 1, name: t.importPage.title })).toBeTruthy();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: t.importPage.submit }).className).toContain("bg-primary");
+beforeEach(async () => {
+  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+});
+
+describe("Колоди (головна)", () => {
+  it("спершу завантаження, потім порожній стан із діями й трьома кроками", async () => {
+    render(<DecksPage />);
+    expect(screen.getByRole("status").textContent).toBe(t.common.loading);
+    await waitFor(() => expect(screen.getByRole("heading", { name: t.decks.empty.title })).toBeTruthy());
+    expect(screen.getByRole("heading", { level: 1, name: t.nav.decks })).toBeTruthy();
+    expect(screen.getByRole("link", { name: t.decks.empty.action }).getAttribute("href")).toBe("/import");
+    expect(screen.getAllByRole("listitem")).toHaveLength(t.decks.empty.steps.length);
+    expect(screen.queryByRole("link", { name: t.decks.newDeck })).toBeNull();
+  });
+
+  it("є колоди → список і кнопка «Нова колода»; порожнього стану немає", async () => {
+    const deck = await repo.createDeck({ title: "IT & Tech" });
+    await repo.addCard({ deckId: deck.id, term: "run", translation: "бігти" });
+    render(<DecksPage />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: "IT & Tech" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("1 слово")).toBeTruthy());
+    expect(screen.getByRole("link", { name: t.decks.newDeck }).getAttribute("href")).toBe("/import");
+    expect(screen.queryByRole("heading", { name: t.decks.empty.title })).toBeNull();
+  });
+
+  it("список оновлюється сам після створення колоди", async () => {
+    render(<DecksPage />);
+    await waitFor(() => expect(screen.getByRole("heading", { name: t.decks.empty.title })).toBeTruthy());
+    await act(async () => {
+      await repo.createDeck({ title: "Нова" });
+    });
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Нова" })).toBeTruthy());
   });
 });
