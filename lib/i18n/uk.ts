@@ -1,5 +1,12 @@
 import type { PluralForms } from "./plural";
 
+const deckCount: PluralForms = {
+  one: "{n} колода",
+  few: "{n} колоди",
+  many: "{n} колод",
+  other: "{n} колоди",
+};
+
 const words: PluralForms = {
   one: "{n} слово",
   few: "{n} слова",
@@ -25,9 +32,33 @@ export const uk = {
     cancel: "Скасувати",
     loading: "Завантаження…",
   },
+  settings: {
+    title: "Налаштування",
+    language: { title: "Мова інтерфейсу", label: "Мова" },
+    backup: {
+      title: "Резервна копія",
+      description: "Колоди й слова зберігаються лише на цьому пристрої. Зберігайте копію, щоб не втратити їх.",
+      export: "Зберегти копію",
+      import: "Відновити з файлу",
+      exported: "Копію створено: {name}",
+      restored: "Копію відновлено",
+      confirmTitle: "Замінити всі дані?",
+      confirmText: "У файлі: {decks} і {words}. Усі поточні колоди й слова буде замінено. Це не можна скасувати.",
+      confirmAction: "Замінити",
+    },
+  },
   deckPage: {
     allDecks: "Усі колоди",
     addWord: "Додати слово",
+    editDeck: "Редагувати колоду",
+    deleteDeck: "Видалити колоду",
+    save: "Зберегти",
+    delete: {
+      title: "Видалити колоду «{title}»?",
+      withWords: "Разом із нею буде видалено {words}.",
+      empty: "Колода порожня.",
+      note: "Відновити можна лише з резервної копії.",
+    },
     columns: { term: "Слово", translation: "Переклад" },
     notFound: { title: "Колоду не знайдено", description: "Можливо, її вже видалено." },
     empty: { title: "У колоді ще немає слів", description: "Додайте перше слово, і воно з'явиться тут." },
@@ -85,12 +116,14 @@ export const uk = {
       steps: ["Створіть колоду.", "Додайте в неї слова з перекладом.", "Вчіть слова в тренажері й оцінюйте знання."],
     },
   },
-  importPage: {
-    title: "Створення колоди",
+  deckForm: {
     titleLabel: "Назва колоди",
     languageLabel: "Мова слів",
     languageHint: "Необов'язково. Наприклад: англійська.",
     titleRequired: "Введіть назву колоди.",
+  },
+  importPage: {
+    title: "Створення колоди",
     submit: "Створити колоду",
   },
   errors: {
@@ -110,4 +143,5 @@ export const uk = {
   levels: { 1: "Не знаю", 2: "Невпевнено", 3: "Добре" },
   intervals: { 1: "одразу", 2: "завтра", 3: "через 3 дні" },
   words,
+  deckCount,
 };

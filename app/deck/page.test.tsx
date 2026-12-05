@@ -5,13 +5,14 @@ import { t } from "@/lib/i18n";
 import { getRepository } from "@/lib/storage";
 import DeckPage from "./page";
 
-const nav = vi.hoisted(() => ({ params: new URLSearchParams() }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => nav.params }));
+const nav = vi.hoisted(() => ({ params: new URLSearchParams(), push: vi.fn() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => nav.params, useRouter: () => ({ push: nav.push }) }));
 
 const repo = getRepository();
 
 beforeEach(async () => {
   nav.params = new URLSearchParams();
+  nav.push.mockClear();
   await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
 });
 
@@ -84,5 +85,118 @@ describe("/deck", () => {
     fireEvent.click(within(screen.getByRole("list")).getByRole("button", { name: `${t.wordActions.delete}: a` }));
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t.wordActions.delete }));
     await waitFor(() => expect(screen.getByRole("heading", { name: t.deckPage.empty.title })).toBeTruthy());
+  });
+
+  describe("колода: перейменування, мова, видалення", () => {
+    const editButton = () => screen.getByRole("button", { name: t.deckPage.editDeck });
+    const deleteButton = () => screen.getByRole("button", { name: t.deckPage.deleteDeck });
+    const titleField = () => screen.getByLabelText(t.deckForm.titleLabel) as HTMLInputElement;
+    const languageField = () => screen.getByLabelText(t.deckForm.languageLabel) as HTMLInputElement;
+    const save = () => fireEvent.click(screen.getByRole("button", { name: t.deckPage.save }));
+
+    it("редактор показує поточні значення; збереження оновлює заголовок і зберігає в сховищі", async () => {
+      const deck = await seed();
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      fireEvent.click(editButton());
+      expect(titleField().value).toBe("IT & Tech");
+      expect(languageField().value).toBe("англійська");
+      expect(document.activeElement).toBe(titleField());
+      fireEvent.change(titleField(), { target: { value: "  Words " } });
+      fireEvent.change(languageField(), { target: { value: " польська " } });
+      save();
+      await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Words" })).toBeTruthy());
+      expect(screen.queryByLabelText(t.deckForm.titleLabel)).toBeNull();
+      expect(await repo.getDeck(deck.id)).toMatchObject({ title: "Words", language: "польська" });
+      await waitFor(() => expect(screen.getByText("польська · 2 слова")).toBeTruthy());
+    });
+
+    it("порожня мова прибирає мову колоди", async () => {
+      const deck = await seed();
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      fireEvent.click(editButton());
+      fireEvent.change(languageField(), { target: { value: "" } });
+      save();
+      await waitFor(() => expect(screen.queryByLabelText(t.deckForm.titleLabel)).toBeNull());
+      expect((await repo.getDeck(deck.id))?.language).toBeUndefined();
+    });
+
+    it("порожня назва → помилка біля поля, без збереження", async () => {
+      const deck = await seed();
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      fireEvent.click(editButton());
+      fireEvent.change(titleField(), { target: { value: "  " } });
+      save();
+      expect(screen.getByText(t.deckForm.titleRequired)).toBeTruthy();
+      expect((await repo.getDeck(deck.id))?.title).toBe("IT & Tech");
+    });
+
+    it("назва, що вже є в іншої колоди → помилка біля поля; своя назва без змін — дозволена", async () => {
+      await repo.createDeck({ title: "Words" });
+      const deck = await seed();
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      fireEvent.click(editButton());
+      fireEvent.change(titleField(), { target: { value: "words" } });
+      save();
+      await waitFor(() => expect(screen.getByText(t.errors.repository.duplicate_title)).toBeTruthy());
+      expect(titleField().getAttribute("aria-invalid")).toBe("true");
+      fireEvent.change(titleField(), { target: { value: "IT & Tech" } });
+      save();
+      await waitFor(() => expect(screen.queryByLabelText(t.deckForm.titleLabel)).toBeNull());
+      expect((await repo.getDeck(deck.id))?.title).toBe("IT & Tech");
+    });
+
+    it("скасування закриває редактор без змін", async () => {
+      await seed();
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      fireEvent.click(editButton());
+      fireEvent.change(titleField(), { target: { value: "Інша" } });
+      fireEvent.click(screen.getByRole("button", { name: t.common.cancel }));
+      expect(screen.queryByLabelText(t.deckForm.titleLabel)).toBeNull();
+      expect(screen.getByRole("heading", { level: 1, name: "IT & Tech" })).toBeTruthy();
+    });
+
+    it("видалення колоди: діалог з назвою й кількістю слів; скасування нічого не видаляє", async () => {
+      const deck = await seed();
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      fireEvent.click(deleteButton());
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByRole("heading").textContent).toBe("Видалити колоду «IT & Tech»?");
+      expect(dialog.textContent).toContain("Разом із нею буде видалено 2 слова.");
+      expect(dialog.textContent).toContain(t.deckPage.delete.note);
+      fireEvent.click(within(dialog).getByRole("button", { name: t.common.cancel }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(await repo.getDeck(deck.id)).toBeDefined();
+      expect(nav.push).not.toHaveBeenCalled();
+    });
+
+    it("підтвердження видаляє колоду разом зі словами й веде на головну", async () => {
+      const deck = await seed();
+      const other = await repo.createDeck({ title: "Інша" });
+      await repo.addCard({ deckId: other.id, term: "x", translation: "y" });
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      fireEvent.click(deleteButton());
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: t.deckPage.deleteDeck }));
+      await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/"));
+      expect(await repo.getDeck(deck.id)).toBeUndefined();
+      expect(await repo.listCards(deck.id)).toHaveLength(0);
+      expect(await repo.listCards(other.id)).toHaveLength(1); // чужа колода не зачеплена
+      expect(screen.queryByRole("heading", { name: t.deckPage.notFound.title })).toBeNull();
+    });
+
+    it("порожня колода: у діалозі «Колода порожня»", async () => {
+      const deck = await repo.createDeck({ title: "Порожня" });
+      nav.params = new URLSearchParams({ id: deck.id });
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("heading", { name: t.deckPage.empty.title })).toBeTruthy());
+      fireEvent.click(deleteButton());
+      expect(screen.getByRole("dialog").textContent).toContain(t.deckPage.delete.empty);
+    });
   });
 });

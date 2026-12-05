@@ -1,30 +1,38 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { useSearchParams } from "next/navigation";
-import { AddIcon, FolderOffIcon } from "@/components/icons";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AddIcon, EditIcon, FolderOffIcon, TrashIcon } from "@/components/icons";
+import { DeckEditor } from "./DeckEditor";
 import { WordList } from "./WordList";
 import { Container } from "@/components/layout/Container";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "../design/LoadingState";
+import { Notice } from "@/components/ui/Notice";
 import { plural } from "@/lib/i18n/plural";
 import { useLocale, useT } from "@/lib/i18n/react";
-import { getRepository } from "@/lib/storage";
+import { describeError, getRepository } from "@/lib/storage";
 import { useCards, useDecks } from "@/lib/storage/hooks";
 
-/** Колода (`?id=<id>`, ADR-012): слова з рівнем і датою для обох напрямків, редагування й видалення слів. */
+/** Колода (`?id=<id>`, ADR-012): слова з рівнем і датою для обох напрямків, редагування й видалення слів; перейменування, мова й видалення колоди. */
 function DeckPageContent() {
   const t = useT();
   const locale = useLocale();
   const id = useSearchParams()?.get("id") ?? undefined;
   const decks = useDecks();
   const cards = useCards(id);
+  const router = useRouter();
   const [now] = useState(() => new Date());
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [deleteError, setDeleteError] = useState<unknown>(undefined);
 
-  if (decks === undefined) {
+  if (decks === undefined || deleted) {
     return (
       <Container>
         <LoadingState />
@@ -48,6 +56,20 @@ function DeckPageContent() {
     );
   }
 
+  const deckId = deck.id;
+
+  async function deleteDeck() {
+    setConfirmDelete(false);
+    setDeleteError(undefined);
+    try {
+      await getRepository().deleteDeck(deckId);
+      setDeleted(true); // не показуємо «Колоду не знайдено» під час переходу
+      router.push("/");
+    } catch (error) {
+      setDeleteError(error);
+    }
+  }
+
   const addHref = `/add?deck=${encodeURIComponent(deck.id)}`;
   const description = [deck.language, cards ? plural(locale, cards.length, t.words) : undefined].filter(Boolean).join(" · ");
 
@@ -64,9 +86,26 @@ function DeckPageContent() {
             <Button href={addHref} variant="secondary" icon={<AddIcon />}>
               {t.deckPage.addWord}
             </Button>
+            <Button variant="quiet" iconOnly icon={<EditIcon />} aria-label={t.deckPage.editDeck} onClick={() => setEditing(true)} />
+            <Button variant="quiet" iconOnly icon={<TrashIcon />} aria-label={t.deckPage.deleteDeck} onClick={() => setConfirmDelete(true)} />
           </>
         }
       />
+      {editing ? (
+        <DeckEditor
+          deck={deck}
+          onSave={async (title, language) => {
+            await getRepository().updateDeck(deck.id, { title, language });
+            setEditing(false);
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : null}
+      {deleteError !== undefined ? (
+        <div className="mb-4">
+          <Notice variant="error" title={describeError(deleteError, t)} />
+        </div>
+      ) : null}
       {cards === undefined ? (
         <LoadingState />
       ) : cards.length === 0 ? (
@@ -88,6 +127,18 @@ function DeckPageContent() {
           onDelete={(card) => getRepository().deleteCard(card.id)}
         />
       )}
+      <Dialog
+        open={confirmDelete}
+        title={t.deckPage.delete.title.replace("{title}", deck.title)}
+        confirmLabel={t.deckPage.deleteDeck}
+        onConfirm={deleteDeck}
+        onCancel={() => setConfirmDelete(false)}
+      >
+        {cards && cards.length > 0
+          ? t.deckPage.delete.withWords.replace("{words}", plural(locale, cards.length, t.words))
+          : t.deckPage.delete.empty}{" "}
+        {t.deckPage.delete.note}
+      </Dialog>
     </Container>
   );
 }

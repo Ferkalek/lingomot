@@ -2,14 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { DeckFields } from "@/app/deck/DeckFields";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { Notice } from "@/components/ui/Notice";
 import { useT } from "@/lib/i18n/react";
 import { describeError, getRepository, RepositoryError } from "@/lib/storage";
-
-const MAX_LANGUAGE_LENGTH = 40;
 
 /**
  * Мінімальна форма створення колоди (M2, ADR-030): назва + необов'язкова мова → «Створити колоду».
@@ -28,7 +26,7 @@ export function NewDeckForm() {
     event.preventDefault();
     if (pending) return;
     if (title.trim() === "") {
-      setTitleError(t.importPage.titleRequired);
+      setTitleError(t.deckForm.titleRequired);
       return;
     }
     setPending(true);
@@ -46,26 +44,16 @@ export function NewDeckForm() {
   return (
     <Card>
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <Input
-            label={t.importPage.titleLabel}
-            value={title}
-            error={titleError}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              setTitleError(undefined);
-            }}
-            autoComplete="off"
-          />
-          <Input
-            label={t.importPage.languageLabel}
-            hint={t.importPage.languageHint}
-            value={language}
-            maxLength={MAX_LANGUAGE_LENGTH}
-            onChange={(event) => setLanguage(event.target.value)}
-            autoComplete="off"
-          />
-        </div>
+        <DeckFields
+          title={title}
+          language={language}
+          titleError={titleError}
+          onTitleChange={(value) => {
+            setTitle(value);
+            setTitleError(undefined);
+          }}
+          onLanguageChange={setLanguage}
+        />
         {formError !== undefined ? <Notice variant="error" title={describeError(formError, t)} /> : null}
         <div>
           <Button type="submit" disabled={pending} fullWidth className="md:w-auto">

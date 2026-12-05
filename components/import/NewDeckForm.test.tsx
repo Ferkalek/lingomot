@@ -15,27 +15,27 @@ beforeEach(async () => {
   await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
 });
 
-const title = () => screen.getByLabelText(t.importPage.titleLabel) as HTMLInputElement;
-const language = () => screen.getByLabelText(t.importPage.languageLabel) as HTMLInputElement;
+const title = () => screen.getByLabelText(t.deckForm.titleLabel) as HTMLInputElement;
+const language = () => screen.getByLabelText(t.deckForm.languageLabel) as HTMLInputElement;
 const submit = () => fireEvent.click(screen.getByRole("button", { name: t.importPage.submit }));
 
 describe("NewDeckForm", () => {
   it("порожня назва → помилка біля поля, колода не створюється, помилка зникає при введенні", async () => {
     render(<NewDeckForm />);
-    expect(screen.queryByText(t.importPage.titleRequired)).toBeNull(); // помилки немає до спроби
+    expect(screen.queryByText(t.deckForm.titleRequired)).toBeNull(); // помилки немає до спроби
     submit();
-    expect(screen.getByText(t.importPage.titleRequired)).toBeTruthy();
+    expect(screen.getByText(t.deckForm.titleRequired)).toBeTruthy();
     expect(title().getAttribute("aria-invalid")).toBe("true");
     expect(await repo.listDecks()).toHaveLength(0);
     fireEvent.change(title(), { target: { value: "A" } });
-    expect(screen.queryByText(t.importPage.titleRequired)).toBeNull();
+    expect(screen.queryByText(t.deckForm.titleRequired)).toBeNull();
   });
 
   it("назва з самих пробілів — теж порожня", () => {
     render(<NewDeckForm />);
     fireEvent.change(title(), { target: { value: "   " } });
     submit();
-    expect(screen.getByText(t.importPage.titleRequired)).toBeTruthy();
+    expect(screen.getByText(t.deckForm.titleRequired)).toBeTruthy();
   });
 
   it("створює колоду з обрізаною назвою й мовою та відкриває її", async () => {

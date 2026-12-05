@@ -3,6 +3,8 @@ export type Locale = "uk" | "en" | "pl";
 export const DEFAULT_LOCALE: Locale = "uk";
 /** Мови, доступні в перемикачі. en/pl додаються в M7 (ADR-021). */
 export const AVAILABLE_LOCALES: readonly Locale[] = ["uk"];
+/** Назви мов їхніми ж мовами (не залежать від мови інтерфейсу). */
+export const LOCALE_NAMES: Record<Locale, string> = { uk: "Українська", en: "English", pl: "Polski" };
 export const LOCALE_STORAGE_KEY = "lf.locale";
 
 type ReadableStorage = Pick<Storage, "getItem">;

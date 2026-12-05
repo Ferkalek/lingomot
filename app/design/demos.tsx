@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { DeckEditor } from "../deck/DeckEditor";
 import { DeckList } from "@/components/deck/DeckList";
-import { WordList } from "@/app/deck/WordList";
+import { WordList } from "../deck/WordList";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Toast } from "@/components/ui/Toast";
 import { t } from "@/lib/i18n";
-import type { Card, Level } from "@/lib/domain/types";
+import type { Card, Deck, Level } from "@/lib/domain/types";
 import { BackupError } from "@/lib/storage/backup";
 import { RepositoryError } from "@/lib/storage/repository";
 
@@ -122,6 +123,21 @@ export function WordListDemo() {
       now={wordsNow}
       onSave={async (card, term, translation) => setCards((list) => list.map((c) => (c.id === card.id ? { ...c, term, translation } : c)))}
       onDelete={async (card) => setCards((list) => list.filter((c) => c.id !== card.id))}
+    />
+  );
+}
+
+/** Збереження в пам'яті: назва «Words» імітує дублікат (помилка біля поля). */
+export function DeckEditorDemo() {
+  const [deck, setDeck] = useState<Deck>({ id: "demo", title: "IT & Tech", language: "англійська", createdAt: demoNow, updatedAt: demoNow });
+  return (
+    <DeckEditor
+      deck={deck}
+      onSave={async (title, language) => {
+        if (title.trim().toLowerCase() === "words") throw new RepositoryError("duplicate_title");
+        setDeck({ ...deck, title: title.trim(), language: language.trim() || undefined });
+      }}
+      onCancel={() => {}}
     />
   );
 }

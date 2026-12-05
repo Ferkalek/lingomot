@@ -12,12 +12,12 @@ import { DeckCard } from "@/components/deck/DeckCard";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Input } from "@/components/ui/Input";
 import { LevelChip } from "@/components/ui/LevelChip";
-import { LoadingState } from "@/app/design/LoadingState";
+import { LoadingState } from "./LoadingState";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { ClosableNoticeDemo, DeckListDemo, DialogDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo, WordListDemo } from "./demos";
+import { ClosableNoticeDemo, DeckEditorDemo, DeckListDemo, DialogDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo, WordListDemo } from "./demos";
 import type { Card as WordCard, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 
@@ -138,6 +138,10 @@ export default function DesignPage() {
 
       <Section title="DeckList">
         <DeckListDemo />
+      </Section>
+
+      <Section title="DeckEditor (DeckFields)">
+        <DeckEditorDemo />
       </Section>
 
       <Section title="WordList (WordItem, WordEditor)">
