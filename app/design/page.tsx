@@ -1,0 +1,158 @@
+import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import * as icons from "@/components/icons";
+import { AddIcon, ArrowRightIcon, FolderOffIcon, LinkIcon, TrashIcon, WifiOffIcon } from "@/components/icons";
+import { Container } from "@/components/layout/Container";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { GroupHeading } from "@/components/ui/GroupHeading";
+import { Input } from "@/components/ui/Input";
+import { LevelChip } from "@/components/ui/LevelChip";
+import { Notice } from "@/components/ui/Notice";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Select } from "@/components/ui/Select";
+import { Textarea } from "@/components/ui/Textarea";
+import { ClosableNoticeDemo, DialogDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo } from "./demos";
+import { t } from "@/lib/i18n";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card className="mb-4">
+      <h2 className="mb-4 text-h2">{title}</h2>
+      {children}
+    </Card>
+  );
+}
+
+/** Жива вітрина станів (лише dev; AGENTS правило 8). */
+export default function DesignPage() {
+  if (process.env.NODE_ENV === "production") notFound();
+
+  return (
+    <Container>
+      <PageHeader title="Design" />
+
+      <Section title="Button">
+        <div className="flex flex-wrap items-center gap-3">
+          <Button>{t.nav.add}</Button>
+          <Button variant="secondary">{t.nav.add}</Button>
+          <Button variant="quiet">{t.nav.add}</Button>
+          <Button variant="danger" icon={<TrashIcon />}>{t.nav.add}</Button>
+          <Button icon={<AddIcon />}>{t.nav.add}</Button>
+          <Button disabled>{t.nav.add}</Button>
+          <Button variant="secondary" disabled>{t.nav.add}</Button>
+          <Button href="/" variant="secondary" icon={<ArrowRightIcon />}>{t.nav.decks}</Button>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button iconOnly variant="quiet" icon={<TrashIcon />} aria-label="trash" />
+          <Button iconOnly variant="secondary" icon={<AddIcon />} aria-label={t.nav.add} />
+          <Button iconOnly icon={<AddIcon />} aria-label={t.nav.add} />
+        </div>
+        <div className="mt-4">
+          <Button fullWidth>{t.nav.add}</Button>
+        </div>
+      </Section>
+
+      <Section title="Badge">
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge>{t.levels[1]}</Badge>
+          <Badge tone="primary">7 / 12</Badge>
+          <Badge tone="warn">warn</Badge>
+          <Badge icon={<WifiOffIcon className="size-4" />}>{t.header.offline}</Badge>
+        </div>
+      </Section>
+
+      <Section title="LevelChip">
+        <div className="flex flex-wrap items-center gap-3">
+          <LevelChip level={1} />
+          <LevelChip level={2} />
+          <LevelChip level={3} />
+        </div>
+      </Section>
+
+      <Section title="Field">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Input label="Input" placeholder="placeholder" />
+          <Input label="Input + hint" hint="hint" />
+          <Input label="Input + error" error="error" defaultValue="value" />
+          <Input label="Input + icon" icon={<LinkIcon />} placeholder="https://" />
+          <Input label="Input disabled" disabled defaultValue="disabled" />
+          <Select label="Select" defaultValue="b">
+            <option value="a">A</option>
+            <option value="b">B</option>
+          </Select>
+          <Select label="Select + error" error="error">
+            <option value="a">A</option>
+          </Select>
+          <Textarea label="Textarea" hint="rows = 8" />
+        </div>
+      </Section>
+
+      <Section title="SegmentedControl">
+        <SegmentedDemo />
+      </Section>
+
+      <Section title="Notice">
+        <div className="flex flex-col gap-3">
+          <Notice title="info">text</Notice>
+          <Notice variant="success" title="success" />
+          <Notice variant="error" title="error">
+            text
+          </Notice>
+          <ClosableNoticeDemo />
+        </div>
+      </Section>
+
+      <Section title="ErrorFallback">
+        <ErrorFallbackDemo />
+      </Section>
+
+      <Section title="ProgressBar">
+        <div className="flex flex-col gap-3">
+          <ProgressBar value={0} max={12} label="0 / 12" />
+          <ProgressBar value={7} max={12} label="7 / 12" />
+          <ProgressBar value={12} max={12} label="12 / 12" />
+        </div>
+      </Section>
+
+      <Section title="GroupHeading">
+        <div>
+          <GroupHeading>{t.nav.decks}</GroupHeading>
+          <p className="text-sm text-text-muted">first heading: no top padding</p>
+          <GroupHeading>{t.nav.study}</GroupHeading>
+          <p className="text-sm text-text-muted">next heading: pt-6</p>
+        </div>
+      </Section>
+
+      <Section title="EmptyState">
+        <EmptyState
+          icon={<FolderOffIcon className="size-8" />}
+          title="Title"
+          description="One short sentence explaining the empty state."
+          action={<Button href="/design">Action</Button>}
+        />
+      </Section>
+
+      <Section title="Dialog / Toast">
+        <div className="flex flex-wrap items-center gap-3">
+          <DialogDemo />
+          <ToastDemo />
+        </div>
+      </Section>
+
+      <Section title="Icons">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {Object.entries(icons).map(([name, Icon]) => (
+            <li key={name} className="flex items-center gap-2 text-sm">
+              <Icon className="size-6" />
+              <span className="min-w-0 truncate">{name}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </Container>
+  );
+}

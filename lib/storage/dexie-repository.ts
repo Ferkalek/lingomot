@@ -1,0 +1,207 @@
+import Dexie, { type Table } from "dexie";
+import { rate } from "../domain/level";
+import type { Card, Deck, Direction, Level, Progress } from "../domain/types";
+import type { BackupV1 } from "./backup";
+import {
+  RepositoryError,
+  type NewCard,
+  type NewDeck,
+  type ParsedRow,
+  type Repository,
+} from "./repository";
+
+const MAX_LANGUAGE_LENGTH = 40;
+
+/**
+ * Схема IndexedDB. Міграції — лише вперед: нова схема = новий `this.version(n + 1)`
+ * (з `.upgrade()`, якщо треба перетворити дані) і тест на дані попередньої версії.
+ */
+export class LingomotDB extends Dexie {
+  // `declare`: звичайні поля класу перекрили б таблиці, які Dexie створює сам
+  declare decks: Table<Deck, string>;
+  declare cards: Table<Card, string>;
+
+  constructor(name = "lingomot") {
+    super(name);
+    this.version(1).stores({
+      decks: "id, title",
+      cards: "id, deckId",
+    });
+  }
+}
+
+export interface DexieRepositoryOptions {
+  now?: () => Date;
+  newId?: () => string;
+}
+
+const titleKey = (title: string): string => title.trim().toLocaleLowerCase();
+
+function normalizeLanguage(language: string | undefined): string | undefined {
+  const value = (language ?? "").trim().slice(0, MAX_LANGUAGE_LENGTH).trim();
+  return value === "" ? undefined : value;
+}
+
+const emptyProgress = (): Progress => ({ level: 1, lastShownAt: null });
+
+export class DexieRepository implements Repository {
+  private readonly db: LingomotDB;
+  private readonly now: () => Date;
+  private readonly newId: () => string;
+
+  constructor(db: LingomotDB = new LingomotDB(), options: DexieRepositoryOptions = {}) {
+    this.db = db;
+    this.now = options.now ?? (() => new Date());
+    this.newId = options.newId ?? (() => crypto.randomUUID());
+  }
+
+  private async assertTitleFree(title: string, exceptId?: string): Promise<void> {
+    const key = titleKey(title);
+    const clash = await this.db.decks.filter((d) => d.id !== exceptId && titleKey(d.title) === key).first();
+    if (clash) throw new RepositoryError("duplicate_title");
+  }
+
+  private makeDeck(input: NewDeck): Deck {
+    const iso = this.now().toISOString();
+    const deck: Deck = { id: this.newId(), title: input.title.trim(), createdAt: iso, updatedAt: iso };
+    const language = normalizeLanguage(input.language);
+    if (language) deck.language = language;
+    return deck;
+  }
+
+  private makeCard(
+    deckId: string,
+    term: string,
+    translation: string,
+    progress: Partial<Record<Direction, Progress>> | undefined,
+  ): Card {
+    const iso = this.now().toISOString();
+    return {
+      id: this.newId(),
+      deckId,
+      term,
+      translation,
+      progress: {
+        forward: progress?.forward ?? emptyProgress(),
+        reverse: progress?.reverse ?? emptyProgress(),
+      },
+      createdAt: iso,
+      updatedAt: iso,
+    };
+  }
+
+  listDecks(): Promise<Deck[]> {
+    return this.db.decks.toArray();
+  }
+
+  getDeck(id: string): Promise<Deck | undefined> {
+    return this.db.decks.get(id);
+  }
+
+  createDeck(input: NewDeck): Promise<Deck> {
+    return this.db.transaction("rw", this.db.decks, async () => {
+      await this.assertTitleFree(input.title);
+      const deck = this.makeDeck(input);
+      await this.db.decks.add(deck);
+      return deck;
+    });
+  }
+
+  updateDeck(id: string, patch: Partial<Pick<Deck, "title" | "language">>): Promise<Deck> {
+    return this.db.transaction("rw", this.db.decks, async () => {
+      const deck = await this.db.decks.get(id);
+      if (!deck) throw new RepositoryError("not_found");
+      const next: Deck = { ...deck, updatedAt: this.now().toISOString() };
+      if (patch.title !== undefined) {
+        next.title = patch.title.trim();
+        await this.assertTitleFree(next.title, id);
+      }
+      if (patch.language !== undefined) {
+        const language = normalizeLanguage(patch.language);
+        if (language) next.language = language;
+        else delete next.language;
+      }
+      await this.db.decks.put(next);
+      return next;
+    });
+  }
+
+  deleteDeck(id: string): Promise<void> {
+    return this.db.transaction("rw", this.db.decks, this.db.cards, async () => {
+      await this.db.cards.where("deckId").equals(id).delete();
+      await this.db.decks.delete(id);
+    });
+  }
+
+  listCards(deckId: string): Promise<Card[]> {
+    return this.db.cards.where("deckId").equals(deckId).toArray();
+  }
+
+  addCard(input: NewCard): Promise<Card> {
+    return this.db.transaction("rw", this.db.decks, this.db.cards, async () => {
+      if (!(await this.db.decks.get(input.deckId))) throw new RepositoryError("not_found");
+      const card = this.makeCard(input.deckId, input.term, input.translation, input.progress);
+      await this.db.cards.add(card);
+      return card;
+    });
+  }
+
+  updateCard(id: string, patch: Partial<Pick<Card, "term" | "translation">>): Promise<Card> {
+    return this.db.transaction("rw", this.db.cards, async () => {
+      const card = await this.db.cards.get(id);
+      if (!card) throw new RepositoryError("not_found");
+      const next: Card = { ...card, updatedAt: this.now().toISOString() };
+      if (patch.term !== undefined) next.term = patch.term;
+      if (patch.translation !== undefined) next.translation = patch.translation;
+      await this.db.cards.put(next);
+      return next;
+    });
+  }
+
+  rateCard(id: string, direction: Direction, level: Level, now: Date): Promise<Card> {
+    return this.db.transaction("rw", this.db.cards, async () => {
+      const card = await this.db.cards.get(id);
+      if (!card) throw new RepositoryError("not_found");
+      const next = rate(card, direction, level, now);
+      await this.db.cards.put(next);
+      return next;
+    });
+  }
+
+  deleteCard(id: string): Promise<void> {
+    return this.db.cards.delete(id);
+  }
+
+  createDeckWithCards(input: NewDeck, rows: readonly ParsedRow[]): Promise<Deck> {
+    return this.db.transaction("rw", this.db.decks, this.db.cards, async () => {
+      await this.assertTitleFree(input.title);
+      const deck = this.makeDeck(input);
+      const cards = rows.map((row) =>
+        this.makeCard(deck.id, row.term, row.translation, {
+          forward: { level: row.level ?? 1, lastShownAt: row.lastShownAt ?? null },
+        }),
+      );
+      await this.db.decks.add(deck);
+      await this.db.cards.bulkAdd(cards);
+      return deck;
+    });
+  }
+
+  exportAll(): Promise<BackupV1> {
+    return this.db.transaction("r", this.db.decks, this.db.cards, async () => ({
+      version: 1 as const,
+      exportedAt: this.now().toISOString(),
+      decks: await this.db.decks.toArray(),
+      cards: await this.db.cards.toArray(),
+    }));
+  }
+
+  importAll(data: BackupV1): Promise<void> {
+    return this.db.transaction("rw", this.db.decks, this.db.cards, async () => {
+      await this.db.decks.clear();
+      await this.db.cards.clear();
+      await this.db.decks.bulkAdd(data.decks);
+      await this.db.cards.bulkAdd(data.cards);
+    });
+  }
+}
