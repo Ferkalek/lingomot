@@ -1,36 +1,36 @@
-"use client";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { t } from "@/lib/i18n";
+import { NavTabs } from "./NavTabs";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { cx } from "@/lib/cx";
-import { useT } from "@/lib/i18n/react";
-import { NAV_ITEMS } from "./nav-items";
+const route = vi.hoisted(() => ({ pathname: "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
 
-/** Вкладки навігації: одна реалізація і для нижньої панелі, і для шапки ≥768 px. */
-export function NavTabs({ className }: { className?: string }) {
-  const pathname = usePathname();
-  const t = useT();
+const labels = [t.nav.decks, t.nav.study, t.nav.add, t.nav.import];
 
-  return (
-    <ul className={cx("flex gap-1", className)}>
-      {NAV_ITEMS.map(({ id, href, labelKey, icon: Icon, isActive }) => {
-        const active = isActive(pathname);
-        return (
-          <li key={id} className="flex-1 md:flex-none">
-            <Link
-              href={href}
-              aria-current={active ? "page" : undefined}
-              className={cx(
-                "flex min-h-12 min-w-bar flex-col items-center justify-center gap-1 rounded-base px-2 text-caption transition-colors duration-150",
-                active ? "bg-mint font-semibold text-primary" : "text-text-muted hover:text-text",
-              )}
-            >
-              <Icon className="size-6" />
-              <span>{t.nav[labelKey]}</span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
+describe("NavTabs", () => {
+  it("показує чотири вкладки у фіксованому порядку", () => {
+    route.pathname = "/";
+    render(<NavTabs />);
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).toEqual(labels);
+  });
+
+  it.each([
+    ["/", t.nav.decks],
+    ["/deck", t.nav.decks],
+    ["/study", t.nav.study],
+    ["/add", t.nav.add],
+    ["/import", t.nav.import],
+  ])("%s → активна вкладка «%s»", (pathname, active) => {
+    route.pathname = pathname;
+    render(<NavTabs />);
+    const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current.map((a) => a.textContent)).toEqual([active]);
+  });
+
+  it.each(["/settings", "/design"])("%s → жодна вкладка не активна", (pathname) => {
+    route.pathname = pathname;
+    render(<NavTabs />);
+    expect(screen.getAllByRole("link").some((a) => a.hasAttribute("aria-current"))).toBe(false);
+  });
+});
