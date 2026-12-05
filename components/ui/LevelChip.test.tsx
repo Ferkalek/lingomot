@@ -22,4 +22,9 @@ describe("LevelChip", () => {
     });
     expect(new Set(shapes).size).toBe(3);
   });
+
+  it("count додає кількість після підпису", () => {
+    const { container } = render(<LevelChip level={2} count={5} />);
+    expect((container.firstElementChild as HTMLElement).textContent).toBe(`${t.levels[2]} 5`);
+  });
 });

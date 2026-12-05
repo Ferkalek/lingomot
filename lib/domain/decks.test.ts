@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { groupDecks } from "./decks";
-import type { Deck } from "./types";
+import { countLevels, groupDecks } from "./decks";
+import type { Card, Deck, Level } from "./types";
 
 function deck(title: string, language?: string): Deck {
   return { id: title, title, language, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
@@ -68,5 +68,29 @@ describe("groupDecks", () => {
     const snapshot = JSON.stringify(input);
     groupDecks(input, "en");
     expect(JSON.stringify(input)).toBe(snapshot);
+  });
+});
+
+function card(forward: Level, reverse: Level): Card {
+  return {
+    id: `${forward}${reverse}${Math.random()}`,
+    deckId: "d",
+    term: "a",
+    translation: "b",
+    progress: { forward: { level: forward, lastShownAt: null }, reverse: { level: reverse, lastShownAt: null } },
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+}
+
+describe("countLevels", () => {
+  it("порожній список → нулі", () => {
+    expect(countLevels([], "forward")).toEqual({ 1: 0, 2: 0, 3: 0 });
+  });
+
+  it("рахує окремо для кожного напрямку", () => {
+    const cards = [card(1, 3), card(1, 2), card(3, 3)];
+    expect(countLevels(cards, "forward")).toEqual({ 1: 2, 2: 0, 3: 1 });
+    expect(countLevels(cards, "reverse")).toEqual({ 1: 0, 2: 1, 3: 2 });
   });
 });

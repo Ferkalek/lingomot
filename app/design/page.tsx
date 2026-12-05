@@ -8,15 +8,30 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { DeckCard } from "@/components/deck/DeckCard";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Input } from "@/components/ui/Input";
 import { LevelChip } from "@/components/ui/LevelChip";
+import { LoadingState } from "./LoadingState";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
-import { ClosableNoticeDemo, DialogDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo } from "./demos";
+import { ClosableNoticeDemo, DeckListDemo, DialogDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo } from "./demos";
+import type { Card as WordCard, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
+
+const now = "2026-01-01T00:00:00.000Z";
+const demoDeck: Deck = { id: "demo", title: "IT & Tech", createdAt: now, updatedAt: now };
+const demoCards: WordCard[] = [1, 1, 2, 3, 3, 3].map((level, i) => ({
+  id: `demo-${i}`,
+  deckId: "demo",
+  term: "term",
+  translation: "translation",
+  progress: { forward: { level: level as Level, lastShownAt: null }, reverse: { level: 1, lastShownAt: null } },
+  createdAt: now,
+  updatedAt: now,
+}));
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -70,6 +85,9 @@ export default function DesignPage() {
           <LevelChip level={1} />
           <LevelChip level={2} />
           <LevelChip level={3} />
+          <LevelChip level={1} count={5} />
+          <LevelChip level={2} count={2} />
+          <LevelChip level={3} count={0} />
         </div>
       </Section>
 
@@ -104,6 +122,22 @@ export default function DesignPage() {
           </Notice>
           <ClosableNoticeDemo />
         </div>
+      </Section>
+
+      <Section title="LoadingState">
+        <LoadingState />
+      </Section>
+
+      <Section title="DeckCard">
+        <div className="flex flex-col gap-3">
+          <DeckCard deck={demoDeck} cards={demoCards} />
+          <DeckCard deck={{ ...demoDeck, id: "empty", title: "Empty deck" }} cards={[]} />
+          <DeckCard deck={{ ...demoDeck, id: "loading", title: "Loading (cards undefined)" }} cards={undefined} />
+        </div>
+      </Section>
+
+      <Section title="DeckList">
+        <DeckListDemo />
       </Section>
 
       <Section title="ErrorFallback">

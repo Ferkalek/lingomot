@@ -14,12 +14,13 @@ const icons: Record<Level, ReactNode> = {
   3: <Level3Icon className="size-4" />,
 };
 
-/** Рівень знання: іконка-форма + підпис + колір (стан не лише кольором). */
-export function LevelChip({ level }: { level: Level }) {
+/** Рівень знання: іконка-форма + підпис + колір (стан не лише кольором). `count` — кількість слів рівня (розподіл на картці колоди). */
+export function LevelChip({ level, count }: { level: Level; count?: number }) {
   const t = useT();
   return (
     <Badge tone={tones[level]} icon={icons[level]}>
       {t.levels[level]}
+      {count === undefined ? null : ` ${count}`}
     </Badge>
   );
 }

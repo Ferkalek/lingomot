@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { DeckList } from "../../components/deck/DeckList";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { Notice } from "@/components/ui/Notice";
@@ -88,4 +89,16 @@ export function ErrorFallbackDemo() {
       <p className="text-sm text-text-muted">onRetry: {retries}</p>
     </div>
   );
+}
+
+const demoNow = "2026-01-01T00:00:00.000Z";
+const demoDecks = [
+  { id: "d1", title: "IT & Tech", language: "англійська", createdAt: demoNow, updatedAt: demoNow },
+  { id: "d2", title: "Podróże", language: "польська", createdAt: demoNow, updatedAt: demoNow },
+  { id: "d3", title: "Різне", createdAt: demoNow, updatedAt: demoNow },
+];
+
+/** Групи за мовою (≥ 2 мов): заголовки груп, «Без мови» останньою. Слова колод порожні (немає в сховищі). */
+export function DeckListDemo() {
+  return <DeckList decks={demoDecks} />;
 }

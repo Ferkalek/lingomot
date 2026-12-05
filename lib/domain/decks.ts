@@ -1,4 +1,4 @@
-import type { Deck } from "./types";
+import type { Card, Deck, Direction, Level } from "./types";
 
 export interface DeckGroup {
   /** Заголовок групи (написання першої колоди групи); `null` — без заголовка або група «Без мови». */
@@ -49,4 +49,11 @@ export function groupDecks(decks: readonly Deck[], locale?: string): DeckGroup[]
     .map((g) => ({ language: g.language, decks: [...g.decks].sort(byTitle(locale)) }));
   if (unlabeled.length > 0) groups.push({ language: null, decks: [...unlabeled].sort(byTitle(locale)) });
   return groups;
+}
+
+/** Скільки слів на кожному рівні в обраному напрямку (для міні-розподілу на картці колоди). */
+export function countLevels(cards: readonly Card[], direction: Direction): Record<Level, number> {
+  const counts: Record<Level, number> = { 1: 0, 2: 0, 3: 0 };
+  for (const card of cards) counts[card.progress[direction].level] += 1;
+  return counts;
 }
