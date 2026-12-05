@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "@/lib/cx";
 import { controlClass, Field } from "./Field";
 
@@ -9,6 +9,8 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className"> & {
   /** Готовий елемент іконки ліворуч у полі, напр. <LinkIcon /> */
   icon?: ReactNode;
   className?: string;
+  /** Ref на <input> (напр. для керування фокусом) */
+  ref?: Ref<HTMLInputElement>;
 };
 
 export function Input({ label, hint, error, icon, className, id, ...rest }: InputProps) {

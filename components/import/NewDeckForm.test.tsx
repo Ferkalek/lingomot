@@ -38,14 +38,15 @@ describe("NewDeckForm", () => {
     expect(screen.getByText(t.importPage.titleRequired)).toBeTruthy();
   });
 
-  it("створює колоду з обрізаною назвою й мовою та переходить на головну", async () => {
+  it("створює колоду з обрізаною назвою й мовою та відкриває її", async () => {
     render(<NewDeckForm />);
     fireEvent.change(title(), { target: { value: "  IT & Tech " } });
     fireEvent.change(language(), { target: { value: " англійська " } });
     submit();
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/"));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
     const decks = await repo.listDecks();
     expect(decks).toHaveLength(1);
+    expect(router.push).toHaveBeenCalledWith(`/deck?id=${decks[0]!.id}`);
     expect(decks[0]).toMatchObject({ title: "IT & Tech", language: "англійська" });
   });
 

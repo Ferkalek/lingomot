@@ -2,13 +2,15 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { DeckList } from "../../components/deck/DeckList";
+import { DeckList } from "@/components/deck/DeckList";
+import { WordList } from "@/app/deck/WordList";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
 import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Toast } from "@/components/ui/Toast";
 import { t } from "@/lib/i18n";
+import type { Card, Level } from "@/lib/domain/types";
 import { BackupError } from "@/lib/storage/backup";
 import { RepositoryError } from "@/lib/storage/repository";
 
@@ -101,4 +103,25 @@ const demoDecks = [
 /** Групи за мовою (≥ 2 мов): заголовки груп, «Без мови» останньою. Слова колод порожні (немає в сховищі). */
 export function DeckListDemo() {
   return <DeckList decks={demoDecks} />;
+}
+
+const wordsNow = new Date(2026, 11, 4, 12);
+const wordProgress = (level: Level, shown: Date | null) => ({ level, lastShownAt: shown ? shown.toISOString() : null });
+const initialWords: Card[] = [
+  { id: "w1", deckId: "demo", term: "run", translation: "бігти", progress: { forward: wordProgress(3, new Date(2026, 11, 1)), reverse: wordProgress(1, null) }, createdAt: demoNow, updatedAt: demoNow },
+  { id: "w2", deckId: "demo", term: "apple", translation: "яблуко", progress: { forward: wordProgress(2, new Date(2026, 11, 3)), reverse: wordProgress(1, null) }, createdAt: demoNow, updatedAt: demoNow },
+  { id: "w3", deckId: "demo", term: "a very long phrase to check how wrapping works", translation: "дуже довга фраза для перевірки переносу тексту в картці", progress: { forward: wordProgress(1, null), reverse: wordProgress(3, new Date(2026, 10, 14)) }, createdAt: demoNow, updatedAt: demoNow },
+];
+
+/** Редагування й видалення працюють у пам'яті (без сховища); дата «зараз» фіксована — 4 грудня 2026. */
+export function WordListDemo() {
+  const [cards, setCards] = useState(initialWords);
+  return (
+    <WordList
+      cards={cards}
+      now={wordsNow}
+      onSave={async (card, term, translation) => setCards((list) => list.map((c) => (c.id === card.id ? { ...c, term, translation } : c)))}
+      onDelete={async (card) => setCards((list) => list.filter((c) => c.id !== card.id))}
+    />
+  );
 }

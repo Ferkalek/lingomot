@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LinkIcon } from "@/components/icons";
@@ -49,5 +50,11 @@ describe("Field (Input / Textarea / Select)", () => {
     const select = screen.getByLabelText("Колода") as HTMLSelectElement;
     expect(select.options).toHaveLength(2);
     expect(select.value).toBe("b");
+  });
+
+  it("Input віддає ref на <input>", () => {
+    const ref = createRef<HTMLInputElement>();
+    render(<Input label="Слово" ref={ref} />);
+    expect(ref.current).toBe(screen.getByLabelText("Слово"));
   });
 });

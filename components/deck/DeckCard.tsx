@@ -10,6 +10,8 @@ import type { Card as WordCard, Deck } from "@/lib/domain/types";
 import { plural } from "@/lib/i18n/plural";
 import { useLocale, useT } from "@/lib/i18n/react";
 
+const DIRECTIONS = ["forward", "reverse"] as const;
+
 type DeckCardProps = {
   deck: Deck;
   /** Слова колоди; `undefined` — ще завантажуються */
@@ -18,12 +20,11 @@ type DeckCardProps = {
   headingLevel?: 2 | 3;
 };
 
-/** Картка колоди: назва, кількість слів, розподіл за рівнями («Слово → переклад») і «Почати вчити». */
+/** Картка колоди: назва, кількість слів, розподіл за рівнями для обох напрямків і «Почати вчити». */
 export function DeckCard({ deck, cards, headingLevel = 2 }: DeckCardProps) {
   const t = useT();
   const locale = useLocale();
   const Heading = headingLevel === 3 ? "h3" : "h2";
-  const counts = cards ? countLevels(cards, "forward") : undefined;
 
   return (
     <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -36,11 +37,19 @@ export function DeckCard({ deck, cards, headingLevel = 2 }: DeckCardProps) {
         {cards ? (
           <p className="text-sm text-text-muted">{cards.length === 0 ? t.decks.noWords : plural(locale, cards.length, t.words)}</p>
         ) : null}
-        {counts && cards && cards.length > 0 ? (
-          <div className="flex flex-wrap gap-2">
-            <LevelChip level={1} count={counts[1]} />
-            <LevelChip level={2} count={counts[2]} />
-            <LevelChip level={3} count={counts[3]} />
+        {cards && cards.length > 0 ? (
+          <div className="flex flex-col gap-2">
+            {DIRECTIONS.map((direction) => {
+              const counts = countLevels(cards, direction);
+              return (
+                <div key={direction} className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm text-text-muted">{t.directions[direction]}:</span>
+                  <LevelChip level={1} count={counts[1]} />
+                  <LevelChip level={2} count={counts[2]} />
+                  <LevelChip level={3} count={counts[3]} />
+                </div>
+              );
+            })}
           </div>
         ) : null}
       </div>

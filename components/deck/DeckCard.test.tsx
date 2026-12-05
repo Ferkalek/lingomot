@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Card, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
@@ -34,17 +34,22 @@ describe("DeckCard", () => {
     expect(screen.getByText("5 слів")).toBeTruthy();
   });
 
-  it("розподіл за рівнями — за напрямком «слово → переклад»", () => {
+  it("розподіл за рівнями — окремим рядком для кожного напрямку", () => {
     render(<DeckCard deck={deck} cards={[card(1, 3), card(3, 1), card(3, 1)]} />);
-    expect(screen.getByText(`${t.levels[1]} 1`)).toBeTruthy();
-    expect(screen.getByText(`${t.levels[2]} 0`)).toBeTruthy();
-    expect(screen.getByText(`${t.levels[3]} 2`)).toBeTruthy();
+    const forward = screen.getByText(`${t.directions.forward}:`).parentElement as HTMLElement;
+    const reverse = screen.getByText(`${t.directions.reverse}:`).parentElement as HTMLElement;
+    expect(within(forward).getByText(`${t.levels[1]} 1`)).toBeTruthy();
+    expect(within(forward).getByText(`${t.levels[2]} 0`)).toBeTruthy();
+    expect(within(forward).getByText(`${t.levels[3]} 2`)).toBeTruthy();
+    expect(within(reverse).getByText(`${t.levels[1]} 2`)).toBeTruthy();
+    expect(within(reverse).getByText(`${t.levels[2]} 0`)).toBeTruthy();
+    expect(within(reverse).getByText(`${t.levels[3]} 1`)).toBeTruthy();
   });
 
   it("без слів: «Слів ще немає» і без розподілу", () => {
     render(<DeckCard deck={deck} cards={[]} />);
     expect(screen.getByText(t.decks.noWords)).toBeTruthy();
-    expect(screen.queryByText(`${t.levels[1]} 0`)).toBeNull();
+    expect(screen.queryByText(`${t.directions.forward}:`)).toBeNull();
   });
 
   it("поки слова завантажуються — без кількості й розподілу, кнопки є", () => {

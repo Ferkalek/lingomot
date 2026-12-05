@@ -34,8 +34,8 @@ export function NewDeckForm() {
     setPending(true);
     setFormError(undefined);
     try {
-      await getRepository().createDeck({ title, language });
-      router.push("/"); // сторінка колоди з'явиться в кроці 4 — тоді тут буде `/deck?id=…`
+      const deck = await getRepository().createDeck({ title, language });
+      router.push(`/deck?id=${encodeURIComponent(deck.id)}`);
     } catch (error) {
       if (error instanceof RepositoryError && error.code === "duplicate_title") setTitleError(describeError(error, t));
       else setFormError(error);
