@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { uk } from "../i18n/uk";
 import { BackupError, type BackupErrorCode } from "./backup";
+import { IMPORT_ERROR_CODES, ImportError } from "../import/errors";
 import { describeError } from "./error-message";
 import { RepositoryError, type RepositoryErrorCode } from "./repository";
 
@@ -19,6 +20,12 @@ describe("describeError", () => {
       const text = describeError(new BackupError(code, "dev message"), uk);
       expect(text).toBe(uk.errors.backup[code]);
       expect(text).not.toContain("dev message"); // технічний message не показуємо
+    }
+  });
+
+  it("кожен код ImportError має свій текст", () => {
+    for (const code of IMPORT_ERROR_CODES) {
+      expect(describeError(new ImportError(code, "dev message"), uk)).toBe(uk.errors.import[code]);
     }
   });
 

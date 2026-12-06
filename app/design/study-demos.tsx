@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AnswerCheck } from "@/components/study/AnswerCheck";
 import { FlashCard } from "@/components/study/FlashCard";
 import { RatingButtons } from "@/components/study/RatingButtons";
+import { SessionSummary } from "@/components/study/SessionSummary";
+import { StudySession } from "@/components/study/StudySession";
 import { StudySetup } from "@/components/study/StudySetup";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { Card, Deck, Direction } from "@/lib/domain/types";
@@ -100,6 +102,31 @@ export function StudySetupDemo({ variant }: { variant: SetupVariant }) {
         cards={variantCards[variant]}
         onStart={() => undefined}
       />
+    </div>
+  );
+}
+
+/** Сесія без сховища: оцінки нікуди не пишуться; «Вийти» (і завершення) починає демо заново. */
+export function StudySessionDemo() {
+  const [run, setRun] = useState(0);
+  return (
+    <div className="mx-auto max-w-study">
+      <StudySession
+        key={run}
+        title={demoDecks[0]?.title ?? ""}
+        cards={dueCards}
+        direction="forward"
+        onRate={async () => undefined}
+        onExit={() => setRun((n) => n + 1)}
+      />
+    </div>
+  );
+}
+
+export function SessionSummaryDemo() {
+  return (
+    <div className="mx-auto max-w-study">
+      <SessionSummary total={8} counts={{ 1: 0, 2: 3, 3: 5 }} onChangeDirection={() => undefined} />
     </div>
   );
 }

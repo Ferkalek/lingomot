@@ -83,8 +83,8 @@ describe("/study", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain(t.study.setup.emptyDeck.title));
   });
 
-  it("«Почати» відкриває тимчасовий екран, «Вийти» повертає на старт", async () => {
-    const { deck } = await deckWith("А", [["a", "а"]]);
+  it("сесія: «Почати» → перевірка → оцінка зберігається окремо для напрямку → «Вийти» → «все повторено»", async () => {
+    const { deck, cards } = await deckWith("А", [["a", "а"]]);
     render(<StudyPage />);
     await waitFor(() => expect(screen.getByText(due(1))).toBeTruthy());
     await act(async () => {
@@ -92,7 +92,21 @@ describe("/study", () => {
     });
     expect(screen.getByRole("heading", { level: 1, name: "А" })).toBeTruthy();
     expect(readStudyPrefs()).toEqual({ deckId: deck.id, direction: "forward" });
-    fireEvent.click(screen.getByRole("button", { name: t.study.exit }));
+    expect(screen.getByText("0 / 1")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: t.study.check }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(t.levels[3]) }));
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain(t.study.sessionDone));
+
+    const saved = (await repo.listCards(deck.id)).find((c) => c.id === cards[0]!.id)!;
+    expect(saved.progress.forward.level).toBe(3);
+    expect(saved.progress.forward.lastShownAt).not.toBeNull();
+    expect(saved.progress.reverse).toEqual({ level: 1, lastShownAt: null });
+
+    fireEvent.click(screen.getAllByRole("button", { name: t.study.exit })[0]!);
     expect(screen.getByRole("heading", { level: 1, name: t.study.pageTitle })).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain(t.study.setup.allDone.title));
   });
 });

@@ -5,20 +5,20 @@ import { useSearchParams } from "next/navigation";
 import { FolderOffIcon } from "@/components/icons";
 import { Container } from "@/components/layout/Container";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { StudySession } from "@/components/study/StudySession";
 import { StudySetup } from "@/components/study/StudySetup";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
-import { Notice } from "@/components/ui/Notice";
 import type { Direction } from "@/lib/domain/types";
 import { useLocale, useT } from "@/lib/i18n/react";
+import { getRepository } from "@/lib/storage";
 import { readStudyPrefs, writeStudyPrefs } from "@/lib/storage/study-prefs";
 import { useCards, useDecks } from "@/lib/storage/hooks";
 
 /**
  * Тренажер. Колода: вибір користувача → `?deck=` → остання (`lf.study`) → перша за назвою; напрямок: вибір → остання → «слово → переклад».
- * Сесія — крок 3: поки «Почати» відкриває тимчасову заглушку.
  */
 function StudyPageContent() {
   const t = useT();
@@ -67,16 +67,15 @@ function StudyPageContent() {
   if (started) {
     return (
       <Container size="study">
-        <PageHeader
+        <StudySession
           title={deck.title}
-          actions={
-            <Button variant="quiet" onClick={() => setStarted(false)}>
-              {t.study.exit}
-            </Button>
-          }
+          cards={cards ?? []}
+          direction={direction}
+          onRate={async (cardId, level, now) => {
+            await getRepository().rateCard(cardId, direction, level, now);
+          }}
+          onExit={() => setStarted(false)}
         />
-        {/* ТИМЧАСОВО (крок 3): тут буде сесія */}
-        <Notice variant="info" title={t.study.sessionSoon} />
       </Container>
     );
   }
