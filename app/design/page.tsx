@@ -17,6 +17,7 @@ import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { AnswerCheckDemo, FlashCardDemo, RatingButtonsDisabledDemo, StudySetupDemo } from "./study-demos";
 import { ClosableNoticeDemo, DeckEditorDemo, DeckListDemo, DialogDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo, WordListDemo } from "./demos";
 import type { Card as WordCard, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
@@ -158,6 +159,34 @@ export default function DesignPage() {
           <ProgressBar value={7} max={12} label="7 / 12" />
           <ProgressBar value={12} max={12} label="12 / 12" />
         </div>
+      </Section>
+
+      <Section title="FlashCard + RatingButtons">
+        <FlashCardDemo />
+      </Section>
+
+      <Section title="RatingButtons (disabled)">
+        <RatingButtonsDisabledDemo />
+      </Section>
+
+      <Section title="AnswerCheck (match / none / empty)">
+        <AnswerCheckDemo />
+      </Section>
+
+      <Section title="StudySetup (є що повторювати)">
+        <StudySetupDemo variant="due" />
+      </Section>
+
+      <Section title="StudySetup (на сьогодні все повторено)">
+        <StudySetupDemo variant="done" />
+      </Section>
+
+      <Section title="StudySetup (колода без слів)">
+        <StudySetupDemo variant="empty" />
+      </Section>
+
+      <Section title="StudySetup (завантаження)">
+        <StudySetupDemo variant="loading" />
       </Section>
 
       <Section title="GroupHeading">
