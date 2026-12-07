@@ -143,6 +143,7 @@ export const uk = {
     newDeck: "Нова колода",
     noLanguage: "Без мови",
     startStudy: "Почати вчити",
+    view: "Перегляд",
     noWords: "Слів ще немає",
     empty: {
       title: "Колод поки немає",

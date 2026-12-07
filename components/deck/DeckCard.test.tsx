@@ -25,6 +25,12 @@ describe("DeckCard", () => {
     expect(screen.getByRole("link", { name: t.decks.startStudy }).getAttribute("href")).toBe("/study?deck=d%201");
   });
 
+  it("іконка «Перегляд» у куті веде на сторінку колоди", () => {
+    render(<DeckCard deck={deck} cards={[card(1)]} />);
+    const view = screen.getByRole("link", { name: `${t.decks.view}: ${deck.title}` });
+    expect(view.getAttribute("href")).toBe("/deck?id=d%201");
+  });
+
   it("кількість слів за правилами множини", () => {
     const { rerender } = render(<DeckCard deck={deck} cards={[card(1)]} />);
     expect(screen.getByText("1 слово")).toBeTruthy();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { PlayIcon } from "@/components/icons";
+import { EyeIcon, PlayIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LevelChip } from "@/components/ui/LevelChip";
@@ -27,8 +27,8 @@ export function DeckCard({ deck, cards, headingLevel = 2 }: DeckCardProps) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
 
   return (
-    <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-2">
+    <Card className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 flex-col gap-2 pr-12">
         <Heading className="truncate text-h2">
           <Link href={`/deck?id=${encodeURIComponent(deck.id)}`} className="hover:text-primary">
             {deck.title}
@@ -53,6 +53,14 @@ export function DeckCard({ deck, cards, headingLevel = 2 }: DeckCardProps) {
           </div>
         ) : null}
       </div>
+      <Button
+        href={`/deck?id=${encodeURIComponent(deck.id)}`}
+        variant="quiet"
+        iconOnly
+        icon={<EyeIcon />}
+        aria-label={`${t.decks.view}: ${deck.title}`}
+        className="absolute right-2 top-2"
+      />
       <Button href={`/study?deck=${encodeURIComponent(deck.id)}`} icon={<PlayIcon />} className="w-full sm:w-auto">
         {t.decks.startStudy}
       </Button>
