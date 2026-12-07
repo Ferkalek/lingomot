@@ -57,4 +57,11 @@ describe("Field (Input / Textarea / Select)", () => {
     render(<Input label="Слово" ref={ref} />);
     expect(ref.current).toBe(screen.getByLabelText("Слово"));
   });
+
+  it("labelClassName додається до підпису", () => {
+    render(<Input label="Переклад" labelClassName="sm:sr-only" />);
+    const label = document.querySelector("label");
+    expect(label?.className).toContain("sm:sr-only");
+    expect(label?.className).toContain("font-semibold");
+  });
 });

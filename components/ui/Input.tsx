@@ -9,13 +9,15 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className"> & {
   /** Готовий елемент іконки ліворуч у полі, напр. <LinkIcon /> */
   icon?: ReactNode;
   className?: string;
+  /** Додаткові класи підпису */
+  labelClassName?: string;
   /** Ref на <input> (напр. для керування фокусом) */
   ref?: Ref<HTMLInputElement>;
 };
 
-export function Input({ label, hint, error, icon, className, id, ...rest }: InputProps) {
+export function Input({ label, hint, error, icon, className, labelClassName, id, ...rest }: InputProps) {
   return (
-    <Field label={label} hint={hint} error={error} id={id} className={className}>
+    <Field label={label} hint={hint} error={error} id={id} className={className} labelClassName={labelClassName}>
       {(control) => (
         <div className="relative">
           {icon ? (

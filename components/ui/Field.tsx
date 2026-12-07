@@ -17,11 +17,13 @@ type FieldProps = {
   error?: string;
   id?: string;
   className?: string;
+  /** Додаткові класи підпису (напр. `sm:sr-only`, коли підпис дублює шапку таблиці) */
+  labelClassName?: string;
   children: (control: FieldControlProps) => ReactNode;
 };
 
 /** Спільна оболонка поля: підпис над полем, помилка й підказка під ним, зв'язок через id/aria. */
-export function Field({ label, hint, error, id, className, children }: FieldProps) {
+export function Field({ label, hint, error, id, className, labelClassName, children }: FieldProps) {
   const autoId = useId();
   const controlId = id ?? autoId;
   const hintId = `${controlId}-hint`;
@@ -30,7 +32,7 @@ export function Field({ label, hint, error, id, className, children }: FieldProp
 
   return (
     <div className={cx("flex flex-col gap-1", className)}>
-      <label htmlFor={controlId} className="text-sm font-semibold text-text">
+      <label htmlFor={controlId} className={cx("text-sm font-semibold text-text", labelClassName)}>
         {label}
       </label>
       {children({ id: controlId, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
@@ -52,4 +54,3 @@ export function Field({ label, hint, error, id, className, children }: FieldProp
 /** Спільний вигляд елемента керування: білий фон, рамка line-strong, радіус 12; помилка й фокус змінюють рамку. */
 export const controlClass =
   "w-full rounded-base border border-line-strong bg-surface px-3 text-body text-text placeholder:text-text-quiet focus:border-primary aria-invalid:border-error disabled:bg-mint";
-  

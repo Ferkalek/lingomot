@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DeckEditor } from "@/components/deck/DeckEditor";
 import { DeckList } from "@/components/deck/DeckList";
+import { EditableRows } from "@/components/import/EditableRows";
 import { WordList } from "@/components/deck/WordList";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
@@ -11,6 +12,8 @@ import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Toast } from "@/components/ui/Toast";
 import { t } from "@/lib/i18n";
+import { parseText } from "@/lib/import/parse-text";
+import { toEditableRows } from "@/lib/import/rows";
 import type { Card, Deck, Level } from "@/lib/domain/types";
 import { BackupError } from "@/lib/storage/backup";
 import { RepositoryError } from "@/lib/storage/repository";
@@ -140,4 +143,12 @@ export function DeckEditorDemo() {
       onCancel={() => {}}
     />
   );
+}
+
+const sampleText = "to run — бігти\nwell-known - відомий\nпросто слово без роздільника\napple; яблуко";
+
+/** Рядки з `parseText`: третій без роздільника → порожній переклад → помилка й сповіщення. Усе в пам'яті. */
+export function EditableRowsDemo() {
+  const [rows, setRows] = useState(() => toEditableRows(parseText(sampleText)));
+  return <EditableRows rows={rows} onChange={setRows} />;
 }

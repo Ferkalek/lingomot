@@ -1,6 +1,6 @@
 import "fake-indexeddb/auto";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { t } from "@/lib/i18n";
 import { getRepository } from "@/lib/storage";
 import { NewDeckForm } from "./NewDeckForm";
@@ -9,40 +9,56 @@ const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 const repo = getRepository();
+const ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+const SHEET_URL = `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=0`;
 
 beforeEach(async () => {
   router.push.mockClear();
   await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
 });
+afterEach(() => vi.unstubAllGlobals());
 
 const title = () => screen.getByLabelText(t.deckForm.titleLabel) as HTMLInputElement;
 const language = () => screen.getByLabelText(t.deckForm.languageLabel) as HTMLInputElement;
-const submit = () => fireEvent.click(screen.getByRole("button", { name: t.importPage.submit }));
+const url = () => screen.getByLabelText(t.importPage.sheet.urlLabel) as HTMLInputElement;
+const textarea = () => screen.getByLabelText(t.importPage.text.label) as HTMLTextAreaElement;
+const button = (name: string) => screen.getByRole("button", { name });
+const pickSource = (name: string) => fireEvent.click(screen.getByRole("radio", { name }));
+const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
 
-describe("NewDeckForm", () => {
-  it("порожня назва → помилка біля поля, колода не створюється, помилка зникає при введенні", async () => {
+function stubCsv(body: string) {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 200, headers: { "Content-Type": "text/csv" } })));
+}
+function stubError(code: string, status: number) {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: code }, { status })));
+}
+
+describe("NewDeckForm: порожня колода", () => {
+  beforeEach(() => {
     render(<NewDeckForm />);
+    pickSource(t.importPage.source.empty);
+  });
+
+  it("порожня назва → помилка біля поля, колода не створюється, помилка зникає при введенні", async () => {
     expect(screen.queryByText(t.deckForm.titleRequired)).toBeNull(); // помилки немає до спроби
-    submit();
+    fireEvent.click(button(t.importPage.submit));
     expect(screen.getByText(t.deckForm.titleRequired)).toBeTruthy();
     expect(title().getAttribute("aria-invalid")).toBe("true");
     expect(await repo.listDecks()).toHaveLength(0);
-    fireEvent.change(title(), { target: { value: "A" } });
+    type(title(), "A");
     expect(screen.queryByText(t.deckForm.titleRequired)).toBeNull();
   });
 
   it("назва з самих пробілів — теж порожня", () => {
-    render(<NewDeckForm />);
-    fireEvent.change(title(), { target: { value: "   " } });
-    submit();
+    type(title(), "   ");
+    fireEvent.click(button(t.importPage.submit));
     expect(screen.getByText(t.deckForm.titleRequired)).toBeTruthy();
   });
 
   it("створює колоду з обрізаною назвою й мовою та відкриває її", async () => {
-    render(<NewDeckForm />);
-    fireEvent.change(title(), { target: { value: "  IT & Tech " } });
-    fireEvent.change(language(), { target: { value: " англійська " } });
-    submit();
+    type(title(), "  IT & Tech ");
+    type(language(), " англійська ");
+    fireEvent.click(button(t.importPage.submit));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     const decks = await repo.listDecks();
     expect(decks).toHaveLength(1);
@@ -51,18 +67,16 @@ describe("NewDeckForm", () => {
   });
 
   it("мова необов'язкова", async () => {
-    render(<NewDeckForm />);
-    fireEvent.change(title(), { target: { value: "Без мови" } });
-    submit();
+    type(title(), "Без мови");
+    fireEvent.click(button(t.importPage.submit));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     expect((await repo.listDecks())[0]?.language).toBeUndefined();
   });
 
   it("дублікат назви (без урахування регістру) → помилка біля поля, без переходу", async () => {
     await repo.createDeck({ title: "Words" });
-    render(<NewDeckForm />);
-    fireEvent.change(title(), { target: { value: "words" } });
-    submit();
+    type(title(), "words");
+    fireEvent.click(button(t.importPage.submit));
     await waitFor(() => expect(screen.getByText(t.errors.repository.duplicate_title)).toBeTruthy());
     expect(title().getAttribute("aria-invalid")).toBe("true");
     expect(router.push).not.toHaveBeenCalled();
@@ -70,7 +84,184 @@ describe("NewDeckForm", () => {
   });
 
   it("мова обмежена 40 символами", () => {
-    render(<NewDeckForm />);
     expect(language().maxLength).toBe(40);
+  });
+});
+
+describe("NewDeckForm: джерела", () => {
+  it("за замовчуванням — Google Таблиця; перемикач показує поля потрібного джерела", () => {
+    render(<NewDeckForm />);
+    expect(url()).toBeTruthy();
+    expect(screen.queryByLabelText(t.importPage.text.label)).toBeNull();
+    expect(button(t.importPage.sheet.load).className).toContain("bg-primary");
+    pickSource(t.importPage.source.text);
+    expect(textarea()).toBeTruthy();
+    expect(screen.queryByLabelText(t.importPage.sheet.urlLabel)).toBeNull();
+    expect(button(t.importPage.text.parse).className).toContain("bg-primary");
+    pickSource(t.importPage.source.empty);
+    expect(button(t.importPage.submit)).toBeTruthy();
+  });
+});
+
+describe("NewDeckForm: Google Таблиця", () => {
+  it("невалідне посилання → помилка біля поля, без запиту", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    render(<NewDeckForm />);
+    type(url(), "нісенітниця");
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByText(t.errors.import.invalid_url)).toBeTruthy());
+    expect(url().getAttribute("aria-invalid")).toBe("true");
+    expect(f).not.toHaveBeenCalled();
+    type(url(), "x");
+    expect(screen.queryByText(t.errors.import.invalid_url)).toBeNull();
+  });
+
+  it("порожнє посилання — теж помилка біля поля", async () => {
+    render(<NewDeckForm />);
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByText(t.errors.import.invalid_url)).toBeTruthy());
+  });
+
+  it("закрита таблиця → сповіщення про помилку, перегляду немає", async () => {
+    stubError("not_public", 403);
+    render(<NewDeckForm />);
+    type(url(), SHEET_URL);
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t.errors.import.not_public));
+    expect(screen.queryByText(t.importPage.preview.title)).toBeNull();
+  });
+
+  it("порожня таблиця → «У таблиці немає слів»", async () => {
+    stubCsv("Слово,Переклад\n");
+    render(<NewDeckForm />);
+    type(url(), SHEET_URL);
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t.errors.import.empty));
+  });
+
+  it("немає мережі → «Для імпорту потрібен інтернет»", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+    render(<NewDeckForm />);
+    type(url(), SHEET_URL);
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t.errors.import.offline));
+  });
+
+  it("успіх: перегляд, лічильники виправлень, primary «Підтвердити», «Завантажити» стає secondary; колода зі словами й рівнями", async () => {
+    stubCsv("Слово,Переклад,Рівень,Дата\nrun,бігти,3,05.03.2026\ncat,кіт,9,не дата\n,порожнє\n");
+    render(<NewDeckForm />);
+    type(title(), "Англійська");
+    type(url(), SHEET_URL);
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByText("Розпізнано: 2")).toBeTruthy());
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: t.importPage.preview.title }));
+    expect(screen.getByText("Пропущено рядків без слова або перекладу: 1")).toBeTruthy();
+    expect(screen.getByText("Рівень замінено на 1: 1")).toBeTruthy();
+    expect(screen.getByText("Дату не розпізнано: 1")).toBeTruthy();
+    expect(button(t.importPage.confirm).className).toContain("bg-primary");
+    expect(button(t.importPage.sheet.load).className).not.toContain("bg-primary");
+
+    fireEvent.click(button(t.importPage.confirm));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const [deck] = await repo.listDecks();
+    const cards = (await repo.listCards(deck!.id)).sort((a, b) => a.term.localeCompare(b.term));
+    expect(cards.map((c) => [c.term, c.translation, c.progress.forward.level])).toEqual([["cat", "кіт", 1], ["run", "бігти", 3]]);
+    expect(cards[1]!.progress.forward.lastShownAt).not.toBeNull();
+    expect(cards[0]!.progress.forward.lastShownAt).toBeNull();
+    expect(cards[1]!.progress.reverse).toEqual({ level: 1, lastShownAt: null });
+    expect(router.push).toHaveBeenCalledWith(`/deck?id=${deck!.id}`);
+  });
+
+  it("повторне «Завантажити» замінює перегляд", async () => {
+    stubCsv("a,б\n");
+    render(<NewDeckForm />);
+    type(url(), SHEET_URL);
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByText("Розпізнано: 1")).toBeTruthy());
+    stubCsv("a,б\nc,д\ne,ж\n");
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByText("Розпізнано: 3")).toBeTruthy());
+  });
+});
+
+describe("NewDeckForm: текст", () => {
+  beforeEach(() => {
+    render(<NewDeckForm />);
+    pickSource(t.importPage.source.text);
+  });
+
+  it("порожній текст → помилка біля поля", () => {
+    fireEvent.click(button(t.importPage.text.parse));
+    expect(screen.getByText(t.importPage.text.empty)).toBeTruthy();
+    expect(textarea().getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("рядок без роздільника блокує підтвердження, поки його не виправлено або не видалено", async () => {
+    type(title(), "Фрази");
+    type(textarea(), "to run — бігти\nпросто слово");
+    fireEvent.click(button(t.importPage.text.parse));
+    expect(screen.getByText("Розпізнано: 2")).toBeTruthy();
+    expect(screen.getByText("1 рядок потребує виправлення")).toBeTruthy();
+
+    const confirm = button(t.importPage.confirm);
+    expect(confirm.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(confirm);
+    expect(await repo.listDecks()).toHaveLength(0);
+
+    type(screen.getByLabelText("Переклад, 2"), "просте слово");
+    expect(button(t.importPage.confirm).getAttribute("aria-disabled")).toBeNull();
+    fireEvent.click(button(t.importPage.confirm));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const [deck] = await repo.listDecks();
+    expect((await repo.listCards(deck!.id)).map((c) => c.term).sort()).toEqual(["to run", "просто слово"]);
+  });
+
+  it("видалений рядок не потрапляє в колоду", async () => {
+    type(title(), "Фрази");
+    type(textarea(), "a — б\nc — д");
+    fireEvent.click(button(t.importPage.text.parse));
+    fireEvent.click(screen.getByRole("button", { name: "Видалити рядок 1" }));
+    fireEvent.click(button(t.importPage.confirm));
+    await waitFor(() => expect(router.push).toHaveBeenCalled());
+    const [deck] = await repo.listDecks();
+    expect((await repo.listCards(deck!.id)).map((c) => c.term)).toEqual(["c"]);
+  });
+
+  it("усі рядки видалено → підтвердження неактивне", () => {
+    type(title(), "Фрази");
+    type(textarea(), "a — б");
+    fireEvent.click(button(t.importPage.text.parse));
+    fireEvent.click(screen.getByRole("button", { name: "Видалити рядок 1" }));
+    expect(button(t.importPage.confirm).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("підтвердження без назви → помилка біля поля назви, колода не створюється", async () => {
+    type(textarea(), "a — б");
+    fireEvent.click(button(t.importPage.text.parse));
+    fireEvent.click(button(t.importPage.confirm));
+    expect(screen.getByText(t.deckForm.titleRequired)).toBeTruthy();
+    expect(await repo.listDecks()).toHaveLength(0);
+  });
+
+  it("дублікат назви при підтвердженні → помилка біля поля, перегляд лишається", async () => {
+    await repo.createDeck({ title: "Words" });
+    type(title(), "words");
+    type(textarea(), "a — б");
+    fireEvent.click(button(t.importPage.text.parse));
+    fireEvent.click(button(t.importPage.confirm));
+    await waitFor(() => expect(screen.getByText(t.errors.repository.duplicate_title)).toBeTruthy());
+    expect(screen.getByText("Розпізнано: 1")).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("зміна джерела прибирає перегляд", () => {
+    type(textarea(), "a — б");
+    fireEvent.click(button(t.importPage.text.parse));
+    expect(screen.getByText("Розпізнано: 1")).toBeTruthy();
+    pickSource(t.importPage.source.sheet);
+    expect(screen.queryByText("Розпізнано: 1")).toBeNull();
+    pickSource(t.importPage.source.text);
+    expect(screen.queryByText("Розпізнано: 1")).toBeNull();
   });
 });

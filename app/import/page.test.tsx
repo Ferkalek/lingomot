@@ -5,11 +5,13 @@ import ImportPage from "./page";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-describe("/import (M2)", () => {
-  it("заголовок і форма з однією primary-кнопкою", () => {
+describe("/import (M4)", () => {
+  it("заголовок, перемикач джерел і одна primary-кнопка", () => {
     render(<ImportPage />);
     expect(screen.getByRole("heading", { level: 1, name: t.importPage.title })).toBeTruthy();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(screen.getByRole("button", { name: t.importPage.submit }).className).toContain("bg-primary");
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
+    const primaries = screen.getAllByRole("button").filter((b) => b.className.includes("bg-primary"));
+    expect(primaries).toHaveLength(1);
+    expect(primaries[0]!.textContent).toBe(t.importPage.sheet.load);
   });
 });
