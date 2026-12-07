@@ -1,3 +1,4 @@
+import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -6,4 +7,5 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
 };
 
-export default nextConfig;
+// Serwist (ADR-006): service worker збирається route handler'ом `app/serwist/[path]/route.ts`
+export default withSerwist(nextConfig);
