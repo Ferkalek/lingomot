@@ -14,7 +14,7 @@ Lingomot — PWA на Next.js для вивчення слів і фраз ін�
 - Next.js (App Router) + TypeScript (strict) + React
 - Стилі: **Tailwind CSS v4** (ADR-024); токени живуть у `app/globals.css` (`@theme static`), компоненти використовують лише згенеровані з них утиліти (ADR-005). CSS Modules не використовуємо
 - Сховище: IndexedDB (Dexie) за інтерфейсом репозиторію
-- PWA: manifest + service worker на **Serwist** (`@serwist/turbopack`, ADR-006); деплой — **Vercel** (ADR-004)
+- PWA: manifest + service worker; деплой — Vercel або Netlify
 - Тести: Vitest (логіка), Playwright (e2e, офлайн)
 
 ## Порядок роботи над задачею
@@ -53,7 +53,7 @@ Lingomot — PWA на Next.js для вивчення слів і фраз ін�
 - Дати зберігати як ISO-рядки UTC; «день» для повторення — календарний день за локальною часовою зоною (ADR-007).
 - Компоненти з текстами інтерфейсу — клієнтські (`"use client"`), тексти беруть через `useT()` (`lib/i18n/react`; ADR-031). Статичний `t` — лише в `layout.tsx`/metadata. У `nav-items` і подібних списках зберігати ключі словника, а не тексти.
 - Мережа тільки в `lib/import` і лише через `/api/import-sheet`. Помилки мережі завжди показуються користувачеві зрозумілим текстом.
-- Жодного `localStorage` для даних колод. Допустимо лише для дрібних UI-налаштувань (мова інтерфейсу, остання колода й напрямок тренажера) і технічний прапорець «постійне сховище вже запитували» (`lf.persist`).
+- Жодного `localStorage` для даних колод. Допустимо лише для дрібних UI-налаштувань (мова інтерфейсу, остання колода й напрямок тренажера) і технічні прапорці: «постійне сховище вже запитували» (`lf.persist`), «пропозицію встановити закрито» (`lf.install`).
 - Прогрес зберігається окремо для кожного напрямку (`card.progress.forward` / `.reverse`); оцінка в одному напрямку не змінює інший.
 - Перевірка введеної відповіді — лише через `lib/domain/answer.ts`; вона **не** виставляє оцінку автоматично.
 - Видалення колоди видаляє всі її картки в одній транзакції; видалення слова й колоди — лише через `Dialog` підтвердження.
@@ -83,21 +83,3 @@ Lingomot — PWA на Next.js для вивчення слів і фраз ін�
 
 Акаунти й вхід; синхронізація між пристроями; запис у Google Таблицю (OAuth/Apps Script); повторний імпорт / merge;
 ліміт сесії; озвучення; повний FSRS; гейміфікація; темна тема. Кожен пункт можна переглянути лише через новий ADR.
-
-<!-- BEGIN:nextjs-agent-rules -->
-
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->

@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/Button";
 import { DeckEditor } from "@/components/deck/DeckEditor";
 import { DeckList } from "@/components/deck/DeckList";
 import { EditableRows } from "@/components/import/EditableRows";
+import { InstallNotice } from "@/components/pwa/InstallPrompt";
+import { UpdateNotice } from "@/components/pwa/UpdatePrompt";
 import { WordList } from "@/components/deck/WordList";
 import { Dialog } from "@/components/ui/Dialog";
 import { ErrorFallback } from "@/components/ui/ErrorFallback";
@@ -151,4 +153,17 @@ const sampleText = "to run — бігти\nwell-known - відомий\nпрос
 export function EditableRowsDemo() {
   const [rows, setRows] = useState(() => toEditableRows(parseText(sampleText)));
   return <EditableRows rows={rows} onChange={setRows} />;
+}
+
+
+/** Подання без service worker: лише вигляд пропозицій (кнопки нічого не роблять). */
+export function PwaDemo() {
+  const noop = () => undefined;
+  return (
+    <div className="flex flex-col gap-4">
+      <UpdateNotice onApply={noop} />
+      <InstallNotice mode="native" onInstall={noop} onDismiss={noop} />
+      <InstallNotice mode="ios" onInstall={noop} onDismiss={noop} />
+    </div>
+  );
 }

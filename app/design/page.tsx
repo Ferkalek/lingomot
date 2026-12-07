@@ -18,7 +18,7 @@ import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { AnswerCheckDemo, FlashCardDemo, RatingButtonsDisabledDemo, SessionSummaryDemo, StudySessionDemo, StudySetupDemo } from "./study-demos";
-import { ClosableNoticeDemo, DeckEditorDemo, DeckListDemo, DialogDemo, EditableRowsDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo, WordListDemo } from "./demos";
+import { ClosableNoticeDemo, DeckEditorDemo, DeckListDemo, DialogDemo, EditableRowsDemo, PwaDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo, WordListDemo } from "./demos";
 import type { Card as WordCard, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 
@@ -151,6 +151,10 @@ export default function DesignPage() {
 
       <Section title="EditableRows (перегляд імпорту)">
         <EditableRowsDemo />
+      </Section>
+
+      <Section title="PWA: оновлення й встановлення">
+        <PwaDemo />
       </Section>
 
       <Section title="ErrorFallback">
