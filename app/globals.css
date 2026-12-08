@@ -66,6 +66,7 @@
 
   /* Розміри (утиліти h-control, h-bar, min-h-control…) */
   --spacing-control: 46px;           /* висота кнопок і полів */
+  --spacing-control-sm: 40px;        /* compact-кнопка (`size="sm"`, ADR-032) */
   --spacing-bar: 64px;               /* шапка і нижня навігація (без safe area) */
   --spacing-icon: 20px;              /* іконки в кнопках і полях: size-icon (Q19) */
 

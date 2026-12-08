@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
@@ -26,5 +26,12 @@ describe("LevelChip", () => {
   it("count додає кількість після підпису", () => {
     const { container } = render(<LevelChip level={2} count={5} />);
     expect((container.firstElementChild as HTMLElement).textContent).toBe(`${t.levels[2]} 5`);
+  });
+
+  it("size=sm: compact-чіп з меншою іконкою", () => {
+    render(<LevelChip level={2} count={3} size="sm" />);
+    const chip = screen.getByText(`${t.levels[2]} 3`).closest("span") as HTMLElement;
+    expect(chip.className).toContain("py-0");
+    expect(chip.querySelector("svg")?.getAttribute("class")).toContain("size-3");
   });
 });

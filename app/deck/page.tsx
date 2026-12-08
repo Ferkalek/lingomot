@@ -83,7 +83,7 @@ function DeckPageContent() {
             <Button href="/" variant="quiet">
               {t.deckPage.allDecks}
             </Button>
-            <Button href={addHref} variant="secondary" icon={<AddIcon />}>
+            <Button href={addHref} variant="secondary" size="sm" icon={<AddIcon className="size-4" />}>
               {t.deckPage.addWord}
             </Button>
             <Button variant="quiet" iconOnly icon={<EditIcon />} aria-label={t.deckPage.editDeck} onClick={() => setEditing(true)} />

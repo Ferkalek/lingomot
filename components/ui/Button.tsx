@@ -5,6 +5,7 @@ import type { ButtonHTMLAttributes, ComponentProps, MouseEvent, ReactNode } from
 import { cx } from "@/lib/cx";
 
 type Variant = "primary" | "secondary" | "quiet" | "danger";
+type Size = "md" | "sm";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
@@ -15,6 +16,8 @@ const variants: Record<Variant, string> = {
 
 type BaseProps = {
   variant?: Variant;
+  /** `sm` — compact (40 px, `text-sm`) для другорядних дій у шапці сторінки (ADR-032); за замовчуванням `md` (46 px). */
+  size?: Size;
   fullWidth?: boolean;
   /** aria-disabled + блокування кліку; елемент лишається фокусованим (01-design-system §4). */
   disabled?: boolean;
@@ -33,12 +36,13 @@ type ButtonExtras = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className" | 
 export type ButtonProps = BaseProps & ContentProps & (({ href: string } & LinkExtras) | ({ href?: undefined } & ButtonExtras));
 
 export function Button(props: ButtonProps) {
-  const { variant = "primary", fullWidth = false, disabled = false, icon, iconOnly = false, className, children, ...rest } = props;
+  const { variant = "primary", size = "md", fullWidth = false, disabled = false, icon, iconOnly = false, className, children, ...rest } = props;
   const ariaLabel = props["aria-label"];
 
   const classes = cx(
-    "inline-flex h-control items-center justify-center gap-2 rounded-pill text-body font-semibold transition-colors duration-150 aria-disabled:pointer-events-none aria-disabled:opacity-50",
-    iconOnly ? "w-control" : "px-6",
+    "inline-flex items-center justify-center gap-2 rounded-pill font-semibold transition-colors duration-150 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+    size === "sm" ? "h-control-sm text-sm" : "h-control text-body",
+    iconOnly ? (size === "sm" ? "w-control-sm" : "w-control") : size === "sm" ? "px-4" : "px-6",
     fullWidth && "w-full",
     variants[variant],
     className,

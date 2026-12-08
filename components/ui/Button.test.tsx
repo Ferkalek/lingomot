@@ -46,4 +46,23 @@ describe("Button", () => {
     expect(link.getAttribute("aria-disabled")).toBe("true");
     expect(link.getAttribute("tabindex")).toBe("-1");
   });
+
+  it("size=sm: compact-висота й менший шрифт; за замовчуванням — звичайний розмір", () => {
+    render(
+      <>
+        <Button size="sm">Мала</Button>
+        <Button>Звичайна</Button>
+        <Button size="sm" iconOnly icon={<span />} aria-label="Іконка" />
+      </>,
+    );
+    const small = screen.getByRole("button", { name: "Мала" }).className;
+    expect(small).toContain("h-control-sm");
+    expect(small).toContain("text-sm");
+    expect(small).toContain("px-4");
+    expect(small).not.toContain("h-control ");
+    const normal = screen.getByRole("button", { name: "Звичайна" }).className;
+    expect(normal).toContain("h-control");
+    expect(normal).not.toContain("h-control-sm");
+    expect(screen.getByRole("button", { name: "Іконка" }).className).toContain("w-control-sm");
+  });
 });
