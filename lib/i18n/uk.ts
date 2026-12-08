@@ -174,7 +174,7 @@ export const uk = {
   importPage: {
     title: "Створення колоди",
     submit: "Створити колоду",
-    confirm: "Підтвердити та відкрити колоду",
+    confirm: "Зберегти",
     source: {
       label: "Джерело",
       sheet: "Google Таблиця",

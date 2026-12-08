@@ -42,8 +42,8 @@ describe("DeckCard", () => {
 
   it("розподіл за рівнями — окремим рядком для кожного напрямку", () => {
     render(<DeckCard deck={deck} cards={[card(1, 3), card(3, 1), card(3, 1)]} />);
-    const forward = screen.getByText(`${t.directions.forward}:`).parentElement as HTMLElement;
-    const reverse = screen.getByText(`${t.directions.reverse}:`).parentElement as HTMLElement;
+    const forward = screen.getByRole("group", { name: t.directions.forward });
+    const reverse = screen.getByRole("group", { name: t.directions.reverse });
     expect(within(forward).getByText(`${t.levels[1]} 1`)).toBeTruthy();
     expect(within(forward).getByText(`${t.levels[2]} 0`)).toBeTruthy();
     expect(within(forward).getByText(`${t.levels[3]} 2`)).toBeTruthy();
@@ -55,7 +55,7 @@ describe("DeckCard", () => {
   it("без слів: «Слів ще немає» і без розподілу", () => {
     render(<DeckCard deck={deck} cards={[]} />);
     expect(screen.getByText(t.decks.noWords)).toBeTruthy();
-    expect(screen.queryByText(`${t.directions.forward}:`)).toBeNull();
+    expect(screen.queryByRole("group", { name: t.directions.forward })).toBeNull();
   });
 
   it("поки слова завантажуються — без кількості й розподілу, кнопки є", () => {
@@ -69,5 +69,15 @@ describe("DeckCard", () => {
     expect(screen.getByRole("heading", { level: 2, name: deck.title })).toBeTruthy();
     rerender(<DeckCard deck={deck} cards={[]} headingLevel={3} />);
     expect(screen.getByRole("heading", { level: 3, name: deck.title })).toBeTruthy();
+  });
+
+  it("розподіл: напрям окремим рядком, під ним compact-чіпи в одному ряду", () => {
+    render(<DeckCard deck={deck} cards={[card(1)]} />);
+    const forward = screen.getByRole("group", { name: t.directions.forward });
+    const label = within(forward).getByText(t.directions.forward);
+    const chips = within(forward).getByText(`${t.levels[1]} 1`).closest("span") as HTMLElement;
+    expect(chips.className).toContain("py-0");
+    expect(chips.parentElement).toBe(forward.lastElementChild);
+    expect(label.parentElement).toBe(forward);
   });
 });

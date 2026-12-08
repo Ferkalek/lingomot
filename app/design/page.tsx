@@ -70,6 +70,10 @@ export default function DesignPage() {
         <div className="mt-4">
           <Button fullWidth>{t.nav.add}</Button>
         </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button size="sm" variant="secondary" icon={<AddIcon className="size-4" />}>{t.nav.add}</Button>
+          <Button size="sm" iconOnly variant="quiet" icon={<TrashIcon />} aria-label="trash" />
+        </div>
       </Section>
 
       <Section title="Badge">
@@ -87,6 +91,9 @@ export default function DesignPage() {
           <LevelChip level={2} />
           <LevelChip level={3} />
           <LevelChip level={1} count={5} />
+          <LevelChip size="sm" level={1} count={5} />
+          <LevelChip size="sm" level={2} count={3} />
+          <LevelChip size="sm" level={3} count={2} />
           <LevelChip level={2} count={2} />
           <LevelChip level={3} count={0} />
         </div>

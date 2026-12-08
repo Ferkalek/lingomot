@@ -160,7 +160,8 @@ describe("NewDeckForm: Google Таблиця", () => {
     expect(screen.getByText("Рівень замінено на 1: 1")).toBeTruthy();
     expect(screen.getByText("Дату не розпізнано: 1")).toBeTruthy();
     expect(button(t.importPage.confirm).className).toContain("bg-primary");
-    expect(button(t.importPage.sheet.load).className).not.toContain("bg-primary");
+    expect(t.importPage.confirm).toBe("Зберегти");
+    expect(screen.queryByRole("button", { name: t.importPage.sheet.load })).toBeNull(); // над списком слів кнопки «Завантажити» вже немає
 
     fireEvent.click(button(t.importPage.confirm));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
@@ -173,15 +174,30 @@ describe("NewDeckForm: Google Таблиця", () => {
     expect(router.push).toHaveBeenCalledWith(`/deck?id=${deck!.id}`);
   });
 
-  it("повторне «Завантажити» замінює перегляд", async () => {
+  it("зміна посилання скидає перегляд, і «Завантажити» повертається", async () => {
     stubCsv("a,б\n");
     render(<NewDeckForm />);
     type(url(), SHEET_URL);
     fireEvent.click(button(t.importPage.sheet.load));
     await waitFor(() => expect(screen.getByText("Розпізнано: 1")).toBeTruthy());
+    type(url(), SHEET_URL + "&x=1");
+    expect(screen.queryByText("Розпізнано: 1")).toBeNull();
+    expect(screen.queryByRole("button", { name: t.importPage.confirm })).toBeNull();
     stubCsv("a,б\nc,д\ne,ж\n");
     fireEvent.click(button(t.importPage.sheet.load));
     await waitFor(() => expect(screen.getByText("Розпізнано: 3")).toBeTruthy());
+  });
+
+  it("Enter у полі після розбору нічого не робить (збереження — лише кнопкою)", async () => {
+    stubCsv("a,б\n");
+    render(<NewDeckForm />);
+    type(title(), "T");
+    type(url(), SHEET_URL);
+    fireEvent.click(button(t.importPage.sheet.load));
+    await waitFor(() => expect(screen.getByText("Розпізнано: 1")).toBeTruthy());
+    fireEvent.submit(title().closest("form") as HTMLFormElement);
+    expect(await repo.listDecks()).toHaveLength(0);
+    expect(router.push).not.toHaveBeenCalled();
   });
 });
 
@@ -201,6 +217,7 @@ describe("NewDeckForm: текст", () => {
     type(title(), "Фрази");
     type(textarea(), "to run — бігти\nпросто слово");
     fireEvent.click(button(t.importPage.text.parse));
+    expect(screen.queryByRole("button", { name: t.importPage.text.parse })).toBeNull();
     expect(screen.getByText("Розпізнано: 2")).toBeTruthy();
     expect(screen.getByText("1 рядок потребує виправлення")).toBeTruthy();
 

@@ -24,7 +24,7 @@ type Fixes = { skipped: number; levelFixes: number; dateFixes: number };
 /**
  * Єдина точка входу створення колоди (ADR-030, M4): назва + мова + джерело слів.
  * «Google Таблиця» і «Текст» дають таблицю перегляду (`EditableRows`), яку можна виправити; «Порожня колода» створюється одразу.
- * Після розбору primary — «Підтвердити та відкрити колоду», а кнопка джерела стає secondary і перезавантажує перегляд.
+ * Після розбору лишається одна кнопка — primary «Зберегти»; кнопка джерела зникає (щоб перезавантажити, змініть посилання/текст — перегляд скидається).
  */
 export function NewDeckForm() {
   const t = useT();
@@ -141,7 +141,7 @@ export function NewDeckForm() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void runSource();
+    if (rows === null || source === "empty") void runSource();
   }
 
   const hasPreview = rows !== null && source !== "empty";
@@ -185,7 +185,7 @@ export function NewDeckForm() {
               error={sourceError}
               onUrlChange={(value) => {
                 setUrl(value);
-                setSourceError(undefined);
+                resetPreview(); // нове посилання → старий перегляд більше не відповідає джерелу
               }}
             />
           ) : null}
@@ -195,7 +195,7 @@ export function NewDeckForm() {
               error={sourceError}
               onTextChange={(value) => {
                 setText(value);
-                setSourceError(undefined);
+                resetPreview();
               }}
             />
           ) : null}
@@ -206,15 +206,11 @@ export function NewDeckForm() {
                 {p.confirm}
               </Button>
             ) : null}
-            <Button
-              type="submit"
-              variant={hasPreview ? "secondary" : "primary"}
-              disabled={pending}
-              fullWidth
-              className="md:w-auto"
-            >
-              {loading ? t.common.loading : sourceLabel}
-            </Button>
+            {hasPreview ? null : (
+              <Button type="submit" disabled={pending} fullWidth className="md:w-auto">
+                {loading ? t.common.loading : sourceLabel}
+              </Button>
+            )}
           </div>
         </form>
       </Card>
