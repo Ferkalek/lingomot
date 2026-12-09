@@ -83,7 +83,7 @@ export function BackupSection() {
         <Button variant="secondary" icon={<UploadIcon />} onClick={() => fileInput.current?.click()}>
           {t.settings.backup.import}
         </Button>
-        <input ref={fileInput} type="file" accept="application/json,.json" onChange={onFile} className="hidden" data-testid="backup-file" />
+        <input ref={fileInput} type="file" accept="application/json,.json" onChange={onFile} className="hidden" tabIndex={-1} aria-label={t.settings.backup.import} data-testid="backup-file" />
       </div>
       <Dialog
         open={pending !== null}

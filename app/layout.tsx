@@ -7,7 +7,9 @@ import { AppShell } from "@/components/layout/AppShell";
 import { activeLocale, t } from "@/lib/i18n";
 
 export const metadata: Metadata = {
-  title: t.appName,
+  // Заголовок вкладки й оголошення переходу екранним читачем: «Тренажер · Lingomot» (шаблон) або «Lingomot» (головна)
+  title: { default: t.appName, template: `%s · ${t.appName}` },
+  description: t.appDescription,
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: t.appName, statusBarStyle: "default" },

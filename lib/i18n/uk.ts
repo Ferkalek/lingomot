@@ -23,6 +23,7 @@ const words: PluralForms = {
 
 export const uk = {
   appName: "Lingomot",
+  appDescription: "Слова й фрази з Google Таблиць: картки в обох напрямках, працює офлайн.",
   nav: {
     ariaLabel: "Головна навігація",
     decks: "Колоди",
@@ -38,6 +39,7 @@ export const uk = {
     close: "Закрити",
     cancel: "Скасувати",
     loading: "Завантаження…",
+    skipToContent: "Перейти до вмісту",
   },
   settings: {
     title: "Налаштування",
@@ -55,6 +57,7 @@ export const uk = {
     },
   },
   deckPage: {
+    pageTitle: "Колода",
     allDecks: "Усі колоди",
     addWord: "Додати слово",
     editDeck: "Редагувати колоду",
