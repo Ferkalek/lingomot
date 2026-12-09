@@ -101,8 +101,8 @@ export function ErrorFallbackDemo() {
 
 const demoNow = "2026-01-01T00:00:00.000Z";
 const demoDecks = [
-  { id: "d1", title: "IT & Tech", language: "англійська", createdAt: demoNow, updatedAt: demoNow },
-  { id: "d2", title: "Podróże", language: "польська", createdAt: demoNow, updatedAt: demoNow },
+  { id: "d1", title: "IT & Tech", language: "en", createdAt: demoNow, updatedAt: demoNow },
+  { id: "d2", title: "Podróże", language: "pl", createdAt: demoNow, updatedAt: demoNow },
   { id: "d3", title: "Різне", createdAt: demoNow, updatedAt: demoNow },
 ];
 
@@ -134,7 +134,7 @@ export function WordListDemo() {
 
 /** Збереження в пам'яті: назва «Words» імітує дублікат (помилка біля поля). */
 export function DeckEditorDemo() {
-  const [deck, setDeck] = useState<Deck>({ id: "demo", title: "IT & Tech", language: "англійська", createdAt: demoNow, updatedAt: demoNow });
+  const [deck, setDeck] = useState<Deck>({ id: "demo", title: "IT & Tech", language: "en", createdAt: demoNow, updatedAt: demoNow });
   return (
     <DeckEditor
       deck={deck}

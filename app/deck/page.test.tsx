@@ -17,7 +17,7 @@ beforeEach(async () => {
 });
 
 async function seed() {
-  const deck = await repo.createDeck({ title: "IT & Tech", language: "англійська" });
+  const deck = await repo.createDeck({ title: "IT & Tech", language: "en" });
   await repo.addCard({ deckId: deck.id, term: "run", translation: "бігти" });
   await repo.addCard({ deckId: deck.id, term: "apple", translation: "яблуко" });
   nav.params = new URLSearchParams({ id: deck.id });
@@ -30,7 +30,7 @@ describe("/deck", () => {
     render(<DeckPage />);
     expect(screen.getByRole("status").textContent).toBe(t.common.loading);
     await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "IT & Tech" })).toBeTruthy());
-    await waitFor(() => expect(screen.getByText("англійська · 2 слова")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Англійська · 2 слова")).toBeTruthy());
     expect(screen.getByRole("link", { name: t.deckPage.allDecks }).getAttribute("href")).toBe("/");
     expect(screen.getByRole("link", { name: t.deckPage.addWord }).getAttribute("href")).toBe(`/add?deck=${deck.id}`);
     expect(within(screen.getByRole("list")).getByText("яблуко")).toBeTruthy();
@@ -91,7 +91,7 @@ describe("/deck", () => {
     const editButton = () => screen.getByRole("button", { name: t.deckPage.editDeck });
     const deleteButton = () => screen.getByRole("button", { name: t.deckPage.deleteDeck });
     const titleField = () => screen.getByLabelText(t.deckForm.titleLabel) as HTMLInputElement;
-    const languageField = () => screen.getByLabelText(t.deckForm.languageLabel) as HTMLInputElement;
+    const languageField = () => screen.getByLabelText(t.deckForm.languageLabel) as HTMLSelectElement;
     const save = () => fireEvent.click(screen.getByRole("button", { name: t.deckPage.save }));
 
     it("редактор показує поточні значення; збереження оновлює заголовок і зберігає в сховищі", async () => {
@@ -100,26 +100,49 @@ describe("/deck", () => {
       await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
       fireEvent.click(editButton());
       expect(titleField().value).toBe("IT & Tech");
-      expect(languageField().value).toBe("англійська");
+      expect(languageField().value).toBe("en");
       expect(document.activeElement).toBe(titleField());
       fireEvent.change(titleField(), { target: { value: "  Words " } });
-      fireEvent.change(languageField(), { target: { value: " польська " } });
+      fireEvent.change(languageField(), { target: { value: "pl" } });
       save();
       await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Words" })).toBeTruthy());
       expect(screen.queryByLabelText(t.deckForm.titleLabel)).toBeNull();
-      expect(await repo.getDeck(deck.id)).toMatchObject({ title: "Words", language: "польська" });
-      await waitFor(() => expect(screen.getByText("польська · 2 слова")).toBeTruthy());
+      expect(await repo.getDeck(deck.id)).toMatchObject({ title: "Words", language: "pl" });
+      await waitFor(() => expect(screen.getByText("Польська · 2 слова")).toBeTruthy());
     });
 
-    it("порожня мова прибирає мову колоди", async () => {
+    it("мова обов'язкова: «Оберіть мову» → помилка біля поля, без збереження", async () => {
       const deck = await seed();
       render(<DeckPage />);
       await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
       fireEvent.click(editButton());
       fireEvent.change(languageField(), { target: { value: "" } });
       save();
-      await waitFor(() => expect(screen.queryByLabelText(t.deckForm.titleLabel)).toBeNull());
-      expect((await repo.getDeck(deck.id))?.language).toBeUndefined();
+      expect(screen.getByText(t.deckForm.languageRequired)).toBeTruthy();
+      expect(languageField().getAttribute("aria-invalid")).toBe("true");
+      expect((await repo.getDeck(deck.id))?.language).toBe("en");
+      fireEvent.change(languageField(), { target: { value: "de" } });
+      expect(screen.queryByText(t.deckForm.languageRequired)).toBeNull();
+    });
+
+    it("стара колода з довільним текстом мови: у списку «Оберіть мову», зберегти без вибору не можна", async () => {
+      const old = await repo.createDeck({ title: "Стара", language: "клінгонська" });
+      nav.params = new URLSearchParams({ id: old.id });
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByText(/клінгонська/)).toBeTruthy());
+      fireEvent.click(editButton());
+      expect(languageField().value).toBe("");
+      save();
+      expect(screen.getByText(t.deckForm.languageRequired)).toBeTruthy();
+      expect((await repo.getDeck(old.id))?.language).toBe("клінгонська");
+    });
+
+    it("слово має `lang` мови колоди", async () => {
+      await seed();
+      render(<DeckPage />);
+      await waitFor(() => expect(screen.getByRole("list")).toBeTruthy());
+      expect(screen.getByText("run").getAttribute("lang")).toBe("en");
+      expect(screen.getByText("бігти").getAttribute("lang")).toBeNull();
     });
 
     it("порожня назва → помилка біля поля, без збереження", async () => {

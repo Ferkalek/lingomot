@@ -1,7 +1,8 @@
+import { languageName } from "./languages";
 import type { Card, Deck, Direction, Level } from "./types";
 
 export interface DeckGroup {
-  /** Заголовок групи (написання першої колоди групи); `null` — без заголовка або група «Без мови». */
+  /** Значення мови групи: код зі списку (ADR-034) або старий довільний текст (написання першої колоди групи); `null` — без заголовка або група «Без мови». Назву для заголовка дає `languageName`. */
   language: string | null;
   decks: Deck[];
 }
@@ -17,7 +18,7 @@ function byTitle(locale: string | undefined) {
 }
 
 /**
- * Групування колод за мовою (ADR-020).
+ * Групування колод за мовою (ADR-020, ADR-034).
  * - Груп із заголовками стає лише коли в колодах ≥ 2 різних мов; тоді групи йдуть за мовою
  *   (`localeCompare`), група без мови (`language: null`) — останньою, колоди всередині — за назвою.
  * - Інакше (усі колоди однієї мови, без мови, або порожній вхід) — одна група без заголовка зі списком за назвою
@@ -45,7 +46,7 @@ export function groupDecks(decks: readonly Deck[], locale?: string): DeckGroup[]
   }
 
   const groups = [...keyed.values()]
-    .sort((a, b) => (a.language ?? "").localeCompare(b.language ?? "", locale))
+    .sort((a, b) => languageName(a.language ?? "", locale).localeCompare(languageName(b.language ?? "", locale), locale))
     .map((g) => ({ language: g.language, decks: [...g.decks].sort(byTitle(locale)) }));
   if (unlabeled.length > 0) groups.push({ language: null, decks: [...unlabeled].sort(byTitle(locale)) });
   return groups;

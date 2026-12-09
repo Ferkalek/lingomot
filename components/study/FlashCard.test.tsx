@@ -61,4 +61,21 @@ describe("FlashCard", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getAllByText("бігти").length).toBeGreaterThan(0);
   });
+
+  it("lang: на слові в forward і на правильній відповіді в reverse (іноземна сторона)", () => {
+    const { unmount } = render(
+      <FlashCard card={card} direction="forward" value="" onValueChange={() => undefined} revealed={false} onCheck={() => undefined} lang="en" />,
+    );
+    expect(screen.getByText("to run").getAttribute("lang")).toBe("en");
+    unmount();
+
+    render(<FlashCard card={card} direction="reverse" value="to run" onValueChange={() => undefined} revealed onCheck={() => undefined} lang="en" />);
+    expect(screen.getByText("бігти").getAttribute("lang")).toBeNull(); // слово-запитання — переклад
+    expect(screen.getAllByText("to run").every((el) => el.getAttribute("lang") === "en")).toBe(true);
+  });
+
+  it("без lang атрибута немає", () => {
+    setup();
+    expect(screen.getByText("to run").getAttribute("lang")).toBeNull();
+  });
 });

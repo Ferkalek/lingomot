@@ -35,4 +35,9 @@ describe("DeckList", () => {
     render(<DeckList decks={[saved]} />);
     await waitFor(() => expect(screen.getByText("1 слово")).toBeTruthy());
   });
+
+  it("коди мов: заголовки груп — назви мов (ADR-034), а не коди", () => {
+    render(<DeckList decks={[deck("Б", "pl"), deck("А", "en")]} />);
+    expect(headings()).toEqual(["Англійська", "Польська"]);
+  });
 });

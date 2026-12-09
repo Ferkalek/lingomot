@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { normalizeLegacyLanguage } from "../domain/languages";
 import { rate } from "../domain/level";
 import type { Card, Deck, Direction, Level, Progress } from "../domain/types";
 import type { BackupV1 } from "./backup";
@@ -27,6 +28,20 @@ export class LingomotDB extends Dexie {
       decks: "id, title",
       cards: "id, deckId",
     });
+    // v2 (ADR-034): мова колоди — код зі списку. Старий довільний текст («англійська») зіставляється з кодом, невпізнане лишається як є.
+    this.version(2)
+      .stores({
+        decks: "id, title",
+        cards: "id, deckId",
+      })
+      .upgrade((tx) =>
+        tx
+          .table<Deck, string>("decks")
+          .toCollection()
+          .modify((deck) => {
+            if (deck.language) deck.language = normalizeLegacyLanguage(deck.language);
+          }),
+      );
   }
 }
 

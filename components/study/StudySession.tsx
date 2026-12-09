@@ -1,5 +1,6 @@
 "use client";
 
+import { langAttribute } from "@/lib/domain/languages";
 import { useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FlashCard } from "@/components/study/FlashCard";
@@ -20,13 +21,15 @@ type StudySessionProps = {
   /** Слова колоди на момент старту: сесія береться з них один раз, наступні зміни пропсу її не чіпають */
   cards: readonly Card[];
   direction: Direction;
+  /** Код мови слів колоди для `lang` на іноземних словах (WCAG 3.1.2) */
+  language?: string;
   /** Зберегти оцінку (`Repository.rateCard`). Сесія просувається лише після успіху, тож вихід посеред сесії нічого не втрачає. */
   onRate: (cardId: string, level: Level, now: Date) => Promise<void>;
   onExit: () => void;
 };
 
 /** Сесія тренажера: картка → «Перевірити» → оцінка (зберігається одразу) → наступна. Черга й лічильник — `lib/domain/queue`. */
-export function StudySession({ title, cards, direction, onRate, onExit }: StudySessionProps) {
+export function StudySession({ title, cards, direction, language, onRate, onExit }: StudySessionProps) {
   const t = useT();
   const [session, setSession] = useState(() => buildSession(cards, direction, new Date()));
   const [value, setValue] = useState("");
@@ -103,6 +106,7 @@ export function StudySession({ title, cards, direction, onRate, onExit }: StudyS
         <FlashCard
           card={card}
           direction={direction}
+          lang={langAttribute(language)}
           value={value}
           onValueChange={setValue}
           revealed={revealed}

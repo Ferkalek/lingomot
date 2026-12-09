@@ -72,7 +72,7 @@ export function RatingButtonsDisabledDemo() {
 
 const nowIso = new Date().toISOString();
 const demoDecks: Deck[] = [
-  { id: "d1", title: "IT & Tech", language: "англійська", createdAt: nowIso, updatedAt: nowIso },
+  { id: "d1", title: "IT & Tech", language: "en", createdAt: nowIso, updatedAt: nowIso },
   { id: "d2", title: "Подорожі", createdAt: nowIso, updatedAt: nowIso },
 ];
 

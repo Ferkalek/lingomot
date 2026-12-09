@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { t } from "../lib/i18n";
-import { addWords, createDeckWithWords, runSession, waitForServiceWorker, WORDS } from "./helpers";
+import { addWords, createDeckWithWords, pickLanguage, runSession, waitForServiceWorker, WORDS } from "./helpers";
 
 const SHEET_URL = "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789/edit#gid=0";
 
@@ -44,6 +44,7 @@ test("імпорт з тексту й порожня колода працюют
   await page.goto("/import");
   await page.getByRole("radio", { name: t.importPage.source.text }).click();
   await page.getByLabel(t.deckForm.titleLabel).fill("З тексту");
+  await pickLanguage(page, "de");
   await page.getByLabel(t.importPage.text.label).fill("to run — бігти\nwell-known - відомий");
   await page.getByRole("button", { name: t.importPage.text.parse }).click();
   await expect(page.getByText("Розпізнано: 2")).toBeVisible();

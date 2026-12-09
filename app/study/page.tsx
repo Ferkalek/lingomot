@@ -71,6 +71,7 @@ function StudyPageContent() {
           title={deck.title}
           cards={cards ?? []}
           direction={direction}
+          language={deck.language}
           onRate={async (cardId, level, now) => {
             await getRepository().rateCard(cardId, direction, level, now);
           }}

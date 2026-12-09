@@ -93,4 +93,12 @@ describe("countLevels", () => {
     expect(countLevels(cards, "forward")).toEqual({ 1: 2, 2: 0, 3: 1 });
     expect(countLevels(cards, "reverse")).toEqual({ 1: 0, 2: 1, 3: 2 });
   });
+
+  it("коди мов (ADR-034): групи за кодом, порядок — за назвою в мові інтерфейсу, а не за кодом", () => {
+    const deck = (id: string, title: string, language?: string): Deck => ({ id, title, language, createdAt: "", updatedAt: "" });
+    // «Польська» (pl) іде перед «Німецька»?  Ні: за алфавітом uk «Англійська» < «Німецька» < «Польська», хоч коди en < de < pl
+    const groups = groupDecks([deck("1", "A", "pl"), deck("2", "B", "de"), deck("3", "C", "en"), deck("4", "D", "de")], "uk");
+    expect(groups.map((g) => g.language)).toEqual(["en", "de", "pl"]);
+    expect(groups[1]?.decks.map((d) => d.title)).toEqual(["B", "D"]);
+  });
 });

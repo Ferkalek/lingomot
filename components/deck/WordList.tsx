@@ -7,10 +7,13 @@ import { sortWords } from "@/lib/domain/words";
 import type { Card } from "@/lib/domain/types";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { describeError } from "@/lib/storage/error-message";
+import { langAttribute } from "@/lib/domain/languages";
 import { WordItem } from "./WordItem";
 
 type WordListProps = {
   cards: readonly Card[];
+  /** Код мови слів колоди: ставиться як `lang` на слові (WCAG 3.1.2) */
+  language?: string;
   /** Момент відліку для «3 дні тому» */
   now: Date;
   /** Зберегти правку слова (кидає виняток при помилці) */
@@ -20,7 +23,7 @@ type WordListProps = {
 };
 
 /** Слова колоди: картки на мобільному, «таблиця» від 768 px (одна розмітка, див. `WordItem`). Редагування на місці, видалення — через `Dialog` (ADR-026). */
-export function WordList({ cards, now, onSave, onDelete }: WordListProps) {
+export function WordList({ cards, language, now, onSave, onDelete }: WordListProps) {
   const t = useT();
   const locale = useLocale();
   const sorted = useMemo(() => sortWords(cards, locale), [cards, locale]);
@@ -33,6 +36,7 @@ export function WordList({ cards, now, onSave, onDelete }: WordListProps) {
       card,
       now,
       editing: card.id === editingId,
+      lang: langAttribute(language),
       onEdit: () => setEditingId(card.id),
       onCancelEdit: () => setEditingId(null),
       onSave: async (term: string, translation: string) => {

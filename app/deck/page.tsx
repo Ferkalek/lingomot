@@ -13,6 +13,7 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Notice } from "@/components/ui/Notice";
+import { languageName } from "@/lib/domain/languages";
 import { plural } from "@/lib/i18n/plural";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { describeError, getRepository } from "@/lib/storage";
@@ -71,7 +72,7 @@ function DeckPageContent() {
   }
 
   const addHref = `/add?deck=${encodeURIComponent(deck.id)}`;
-  const description = [deck.language, cards ? plural(locale, cards.length, t.words) : undefined].filter(Boolean).join(" · ");
+  const description = [deck.language ? languageName(deck.language, locale) : undefined, cards ? plural(locale, cards.length, t.words) : undefined].filter(Boolean).join(" · ");
 
   return (
     <Container>
@@ -119,6 +120,7 @@ function DeckPageContent() {
         </Card>
       ) : (
         <WordList
+          language={deck.language}
           cards={cards}
           now={now}
           onSave={async (card, term, translation) => {

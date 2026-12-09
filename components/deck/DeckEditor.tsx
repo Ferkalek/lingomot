@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
+import { isLanguageCode } from "@/lib/domain/languages";
 import type { Deck } from "@/lib/domain/types";
 import { useT } from "@/lib/i18n/react";
 import { describeError, RepositoryError } from "@/lib/storage";
@@ -22,6 +23,7 @@ export function DeckEditor({ deck, onSave, onCancel }: DeckEditorProps) {
   const [title, setTitle] = useState(deck.title);
   const [language, setLanguage] = useState(deck.language ?? "");
   const [titleError, setTitleError] = useState<string | undefined>();
+  const [languageError, setLanguageError] = useState<string | undefined>();
   const [formError, setFormError] = useState<unknown>(undefined);
   const [pending, setPending] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
@@ -33,9 +35,12 @@ export function DeckEditor({ deck, onSave, onCancel }: DeckEditorProps) {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    if (title.trim() === "") {
-      setTitleError(t.deckForm.titleRequired);
-      titleRef.current?.focus();
+    const titleEmpty = title.trim() === "";
+    const languageInvalid = !isLanguageCode(language); // у т.ч. старий довільний текст, який не вдалось зіставити з кодом
+    if (titleEmpty || languageInvalid) {
+      if (titleEmpty) setTitleError(t.deckForm.titleRequired);
+      if (languageInvalid) setLanguageError(t.deckForm.languageRequired);
+      if (titleEmpty) titleRef.current?.focus();
       return;
     }
     setPending(true);
@@ -58,12 +63,16 @@ export function DeckEditor({ deck, onSave, onCancel }: DeckEditorProps) {
           title={title}
           language={language}
           titleError={titleError}
+          languageError={languageError}
           titleRef={titleRef}
           onTitleChange={(value) => {
             setTitle(value);
             setTitleError(undefined);
           }}
-          onLanguageChange={setLanguage}
+          onLanguageChange={(value) => {
+            setLanguage(value);
+            setLanguageError(undefined);
+          }}
         />
         {formError !== undefined ? <Notice variant="error" title={describeError(formError, t)} /> : null}
         <div className="flex flex-wrap gap-3">

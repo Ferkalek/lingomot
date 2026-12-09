@@ -1,4 +1,5 @@
 import type { Card, Deck, Level, Progress } from "../domain/types";
+import { normalizeLegacyLanguage } from "../domain/languages";
 
 /** Формат резервної копії (JSON). Версіонований: зміна формату = нова версія. */
 export interface BackupV1 {
@@ -109,7 +110,7 @@ export function parseBackup(source: string): BackupV1 {
     };
     if (obj.language !== undefined) {
       if (typeof obj.language !== "string") fail("invalid_data", `${path}.language: expected string`);
-      if (obj.language.trim() !== "") deck.language = obj.language;
+      if (obj.language.trim() !== "") deck.language = normalizeLegacyLanguage(obj.language); // копії до ADR-034: текст → код
     }
     return deck;
   });

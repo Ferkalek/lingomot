@@ -158,7 +158,9 @@ export const uk = {
   deckForm: {
     titleLabel: "Назва колоди",
     languageLabel: "Мова слів",
-    languageHint: "Необов'язково. Наприклад: англійська.",
+    languageHint: "Потрібна для правильної вимови слів екранними читачами й для групування колод.",
+    languagePlaceholder: "Оберіть мову",
+    languageRequired: "Оберіть мову слів.",
     titleRequired: "Введіть назву колоди.",
   },
   pwa: {

@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import Dexie from "dexie";
 import { afterEach, describe, expect, it } from "vitest";
 import { DexieRepository, LingomotDB } from "./dexie-repository";
 import { RepositoryError } from "./repository";
@@ -229,5 +230,27 @@ describe("схема", () => {
     const second = new LingomotDB(name);
     opened.push(second);
     expect((await new DexieRepository(second).listDecks()).map((d) => d.title)).toEqual(["Persisted"]);
+  });
+});
+
+
+describe("міграція v1 → v2 (ADR-034)", () => {
+  it("довільний текст мови зіставляється з кодом, невпізнане й відсутнє лишається", async () => {
+    const name = `migration-${dbCounter++}`;
+    const old = new Dexie(name);
+    old.version(1).stores({ decks: "id, title", cards: "id, deckId" });
+    const stamp = "2026-06-15T10:00:00.000Z";
+    await old.table("decks").bulkPut([
+      { id: "a", title: "A", language: "англійська", createdAt: stamp, updatedAt: stamp },
+      { id: "b", title: "B", language: " Polski ", createdAt: stamp, updatedAt: stamp },
+      { id: "c", title: "C", language: "клінгонська", createdAt: stamp, updatedAt: stamp },
+      { id: "d", title: "D", createdAt: stamp, updatedAt: stamp },
+    ]);
+    old.close();
+
+    const db = new LingomotDB(name);
+    opened.push(db);
+    const decks = Object.fromEntries((await db.decks.toArray()).map((d) => [d.id, d.language]));
+    expect(decks).toEqual({ a: "en", b: "pl", c: "клінгонська", d: undefined });
   });
 });

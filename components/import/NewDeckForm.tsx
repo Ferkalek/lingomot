@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { isLanguageCode } from "@/lib/domain/languages";
 import { loadSheet } from "@/lib/import/client";
 import { ImportError } from "@/lib/import/errors";
 import { parseText } from "@/lib/import/parse-text";
@@ -39,6 +40,7 @@ export function NewDeckForm() {
   const [fixes, setFixes] = useState<Fixes | null>(null);
   const [previewVersion, setPreviewVersion] = useState(0);
   const [titleError, setTitleError] = useState<string | undefined>();
+  const [languageError, setLanguageError] = useState<string | undefined>();
   const [sourceError, setSourceError] = useState<string | undefined>();
   const [formError, setFormError] = useState<unknown>(undefined);
   const [pending, setPending] = useState(false);
@@ -108,16 +110,17 @@ export function NewDeckForm() {
       return;
     }
 
-    if (!validateTitle()) return;
+    if (!validateFields()) return;
     await save(() => getRepository().createDeck({ title, language }));
   }
 
-  function validateTitle(): boolean {
-    if (title.trim() === "") {
-      setTitleError(t.deckForm.titleRequired);
-      return false;
-    }
-    return true;
+  /** Назва й мова обов'язкові (мова — код зі списку, ADR-034). Помилки показуються біля полів. */
+  function validateFields(): boolean {
+    const titleEmpty = title.trim() === "";
+    const languageInvalid = !isLanguageCode(language);
+    if (titleEmpty) setTitleError(t.deckForm.titleRequired);
+    if (languageInvalid) setLanguageError(t.deckForm.languageRequired);
+    return !titleEmpty && !languageInvalid;
   }
 
   async function save(create: () => Promise<{ id: string }>) {
@@ -135,7 +138,7 @@ export function NewDeckForm() {
 
   async function confirm() {
     if (pending || !rows || rows.length === 0 || countInvalidRows(rows) > 0) return;
-    if (!validateTitle()) return;
+    if (!validateFields()) return;
     await save(() => getRepository().createDeckWithCards({ title, language }, toParsedRows(rows)));
   }
 
@@ -163,11 +166,15 @@ export function NewDeckForm() {
             title={title}
             language={language}
             titleError={titleError}
+            languageError={languageError}
             onTitleChange={(value) => {
               setTitle(value);
               setTitleError(undefined);
             }}
-            onLanguageChange={setLanguage}
+            onLanguageChange={(value) => {
+              setLanguage(value);
+              setLanguageError(undefined);
+            }}
           />
           <SegmentedControl
             label={p.source.label}

@@ -8,11 +8,17 @@ export const WORDS: readonly WordPair[] = [
   ["cat", "кіт"],
 ];
 
+/** Обирає мову слів колоди (обов'язкове поле, ADR-034). */
+export async function pickLanguage(page: Page, code = "en"): Promise<void> {
+  await page.getByLabel(t.deckForm.languageLabel).selectOption(code);
+}
+
 /** Створює порожню колоду через `/import` і повертає її id. */
 export async function createDeck(page: Page, title: string): Promise<string> {
   await page.goto("/import");
   await page.getByRole("radio", { name: t.importPage.source.empty }).click();
   await page.getByLabel(t.deckForm.titleLabel).fill(title);
+  await pickLanguage(page);
   await page.getByRole("button", { name: t.importPage.submit }).click();
   await page.waitForURL(/\/deck\?id=/);
   const id = new URL(page.url()).searchParams.get("id");

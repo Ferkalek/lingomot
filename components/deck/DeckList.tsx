@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { groupDecks } from "@/lib/domain/decks";
+import { languageName } from "@/lib/domain/languages";
 import type { Deck } from "@/lib/domain/types";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { useCards } from "@/lib/storage/hooks";
@@ -24,7 +25,7 @@ export function DeckList({ decks }: { decks: readonly Deck[] }) {
     <div>
       {groups.map((group) => (
         <Fragment key={group.language ?? "no-language"}>
-          {labeled ? <GroupHeading>{group.language ?? t.decks.noLanguage}</GroupHeading> : null}
+          {labeled ? <GroupHeading>{group.language ? languageName(group.language, locale) : t.decks.noLanguage}</GroupHeading> : null}
           <ul className="flex flex-col gap-3">
             {group.decks.map((deck) => (
               <li key={deck.id}>

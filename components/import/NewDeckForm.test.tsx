@@ -19,7 +19,8 @@ beforeEach(async () => {
 afterEach(() => vi.unstubAllGlobals());
 
 const title = () => screen.getByLabelText(t.deckForm.titleLabel) as HTMLInputElement;
-const language = () => screen.getByLabelText(t.deckForm.languageLabel) as HTMLInputElement;
+const language = () => screen.getByLabelText(t.deckForm.languageLabel) as HTMLSelectElement;
+const pickLanguage = (code: string) => fireEvent.change(language(), { target: { value: code } });
 const url = () => screen.getByLabelText(t.importPage.sheet.urlLabel) as HTMLInputElement;
 const textarea = () => screen.getByLabelText(t.importPage.text.label) as HTMLTextAreaElement;
 const button = (name: string) => screen.getByRole("button", { name });
@@ -57,25 +58,45 @@ describe("NewDeckForm: порожня колода", () => {
 
   it("створює колоду з обрізаною назвою й мовою та відкриває її", async () => {
     type(title(), "  IT & Tech ");
-    type(language(), " англійська ");
+    pickLanguage("en");
     fireEvent.click(button(t.importPage.submit));
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     const decks = await repo.listDecks();
     expect(decks).toHaveLength(1);
     expect(router.push).toHaveBeenCalledWith(`/deck?id=${decks[0]!.id}`);
-    expect(decks[0]).toMatchObject({ title: "IT & Tech", language: "англійська" });
+    expect(decks[0]).toMatchObject({ title: "IT & Tech", language: "en" });
   });
 
-  it("мова необов'язкова", async () => {
+  it("мова обов'язкова: без вибору — помилка біля поля, колода не створюється; помилка зникає при виборі", async () => {
     type(title(), "Без мови");
+    expect(screen.queryByText(t.deckForm.languageRequired)).toBeNull(); // помилки немає до спроби
     fireEvent.click(button(t.importPage.submit));
-    await waitFor(() => expect(router.push).toHaveBeenCalled());
-    expect((await repo.listDecks())[0]?.language).toBeUndefined();
+    expect(screen.getByText(t.deckForm.languageRequired)).toBeTruthy();
+    expect(language().getAttribute("aria-invalid")).toBe("true");
+    expect(title().getAttribute("aria-invalid")).toBeNull();
+    expect(await repo.listDecks()).toHaveLength(0);
+    pickLanguage("pl");
+    expect(screen.queryByText(t.deckForm.languageRequired)).toBeNull();
+  });
+
+  it("порожні назва й мова — обидві помилки одразу", () => {
+    fireEvent.click(button(t.importPage.submit));
+    expect(screen.getByText(t.deckForm.titleRequired)).toBeTruthy();
+    expect(screen.getByText(t.deckForm.languageRequired)).toBeTruthy();
+  });
+
+  it("список мов: плейсхолдер + коди; підпис містить назву й код", () => {
+    const options = Array.from(language().options);
+    expect(options[0]?.value).toBe("");
+    expect(options[0]?.textContent).toBe(t.deckForm.languagePlaceholder);
+    expect(options.find((o) => o.value === "en")?.textContent).toBe("Англійська (en)");
+    expect(options.length).toBeGreaterThan(20);
   });
 
   it("дублікат назви (без урахування регістру) → помилка біля поля, без переходу", async () => {
     await repo.createDeck({ title: "Words" });
     type(title(), "words");
+    pickLanguage("en");
     fireEvent.click(button(t.importPage.submit));
     await waitFor(() => expect(screen.getByText(t.errors.repository.duplicate_title)).toBeTruthy());
     expect(title().getAttribute("aria-invalid")).toBe("true");
@@ -83,9 +104,6 @@ describe("NewDeckForm: порожня колода", () => {
     expect(await repo.listDecks()).toHaveLength(1);
   });
 
-  it("мова обмежена 40 символами", () => {
-    expect(language().maxLength).toBe(40);
-  });
 });
 
 describe("NewDeckForm: джерела", () => {
@@ -152,6 +170,7 @@ describe("NewDeckForm: Google Таблиця", () => {
     stubCsv("Слово,Переклад,Рівень,Дата\nrun,бігти,3,05.03.2026\ncat,кіт,9,не дата\n,порожнє\n");
     render(<NewDeckForm />);
     type(title(), "Англійська");
+    pickLanguage("en");
     type(url(), SHEET_URL);
     fireEvent.click(button(t.importPage.sheet.load));
     await waitFor(() => expect(screen.getByText("Розпізнано: 2")).toBeTruthy());
@@ -192,6 +211,7 @@ describe("NewDeckForm: Google Таблиця", () => {
     stubCsv("a,б\n");
     render(<NewDeckForm />);
     type(title(), "T");
+    pickLanguage("en");
     type(url(), SHEET_URL);
     fireEvent.click(button(t.importPage.sheet.load));
     await waitFor(() => expect(screen.getByText("Розпізнано: 1")).toBeTruthy());
@@ -215,6 +235,7 @@ describe("NewDeckForm: текст", () => {
 
   it("рядок без роздільника блокує підтвердження, поки його не виправлено або не видалено", async () => {
     type(title(), "Фрази");
+    pickLanguage("pl");
     type(textarea(), "to run — бігти\nпросто слово");
     fireEvent.click(button(t.importPage.text.parse));
     expect(screen.queryByRole("button", { name: t.importPage.text.parse })).toBeNull();
@@ -236,6 +257,7 @@ describe("NewDeckForm: текст", () => {
 
   it("видалений рядок не потрапляє в колоду", async () => {
     type(title(), "Фрази");
+    pickLanguage("pl");
     type(textarea(), "a — б\nc — д");
     fireEvent.click(button(t.importPage.text.parse));
     fireEvent.click(screen.getByRole("button", { name: "Видалити рядок 1" }));
@@ -247,6 +269,7 @@ describe("NewDeckForm: текст", () => {
 
   it("усі рядки видалено → підтвердження неактивне", () => {
     type(title(), "Фрази");
+    pickLanguage("pl");
     type(textarea(), "a — б");
     fireEvent.click(button(t.importPage.text.parse));
     fireEvent.click(screen.getByRole("button", { name: "Видалити рядок 1" }));
@@ -264,6 +287,7 @@ describe("NewDeckForm: текст", () => {
   it("дублікат назви при підтвердженні → помилка біля поля, перегляд лишається", async () => {
     await repo.createDeck({ title: "Words" });
     type(title(), "words");
+    pickLanguage("en");
     type(textarea(), "a — б");
     fireEvent.click(button(t.importPage.text.parse));
     fireEvent.click(button(t.importPage.confirm));

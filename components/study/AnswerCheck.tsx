@@ -13,10 +13,13 @@ type AnswerCheckProps = {
   /** Правильна відповідь (`expectedAnswer`) */
   expected: string;
   direction: Direction;
+  /** Код мови слів колоди: у reverse і введена, і правильна відповідь — іноземні (`lang`) */
+  lang?: string;
 };
 
 /** Результат порівняння відповіді + блок правильної відповіді. Оцінку не виставляє. */
-export function AnswerCheck({ result, input, expected, direction }: AnswerCheckProps) {
+export function AnswerCheck({ result, input, expected, direction, lang }: AnswerCheckProps) {
+  const foreignLang = direction === "reverse" ? lang : undefined;
   const t = useT();
   return (
     <div className="flex flex-col gap-4">
@@ -27,12 +30,16 @@ export function AnswerCheck({ result, input, expected, direction }: AnswerCheckP
             role="status"
             title={result === "match" ? t.study.result.match : t.study.result.none}
           />
-          <p className="break-words text-sm text-text-muted">{t.study.yourAnswer.replace("{answer}", input.trim())}</p>
+          <p lang={foreignLang} className="break-words text-sm text-text-muted">
+            {t.study.yourAnswer.replace("{answer}", input.trim())}
+          </p>
         </div>
       )}
       <div>
         <p className="text-sm font-semibold text-text-muted">{t.study.answerLabel[direction]}</p>
-        <p className="mt-1 break-words text-h2">{expected}</p>
+        <p lang={foreignLang} className="mt-1 break-words text-h2">
+          {expected}
+        </p>
       </div>
     </div>
   );

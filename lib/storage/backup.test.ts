@@ -10,7 +10,7 @@ function valid(): BackupV1 {
   return {
     version: 1,
     exportedAt: ISO,
-    decks: [{ id: "d1", title: "Польська", language: "польська", createdAt: ISO, updatedAt: ISO }],
+    decks: [{ id: "d1", title: "Польська", language: "pl", createdAt: ISO, updatedAt: ISO }],
     cards: [
       {
         id: "c1", deckId: "d1", term: "pies", translation: "собака",
@@ -62,6 +62,16 @@ describe("parseBackup — коректні файли", () => {
   it("колода без поля language", () => {
     const out = parseBackup(broken((b) => delete b.decks[0]!.language));
     expect("language" in out.decks[0]!).toBe(false);
+  });
+});
+
+describe("parseBackup — мова колоди (ADR-034)", () => {
+  it("копія зі старим текстом мови: впізнане → код, невпізнане лишається", () => {
+    const old = JSON.parse(JSON.stringify(valid()));
+    old.decks[0].language = " Польська ";
+    old.decks.push({ id: "d2", title: "Інша", language: "клінгонська", createdAt: ISO, updatedAt: ISO });
+    const parsed = parseBackup(JSON.stringify(old));
+    expect(parsed.decks.map((d) => d.language)).toEqual(["pl", "клінгонська"]);
   });
 });
 
