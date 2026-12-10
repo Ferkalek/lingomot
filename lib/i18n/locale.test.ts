@@ -17,13 +17,15 @@ describe("locale", () => {
     expect(readLocale(fakeStorage())).toBe(DEFAULT_LOCALE);
   });
 
-  it("читає збережену доступну мову", () => {
-    expect(readLocale(fakeStorage({ [LOCALE_STORAGE_KEY]: "uk" }))).toBe("uk");
+  it("читає збережену доступну мову (uk, en, pl)", () => {
+    for (const locale of ["uk", "en", "pl"] as const) {
+      expect(readLocale(fakeStorage({ [LOCALE_STORAGE_KEY]: locale }))).toBe(locale);
+    }
   });
 
-  it("ігнорує недоступну або невідому мову", () => {
-    expect(readLocale(fakeStorage({ [LOCALE_STORAGE_KEY]: "en" }))).toBe(DEFAULT_LOCALE);
+  it("ігнорує невідому мову", () => {
     expect(readLocale(fakeStorage({ [LOCALE_STORAGE_KEY]: "xx" }))).toBe(DEFAULT_LOCALE);
+    expect(readLocale(fakeStorage({ [LOCALE_STORAGE_KEY]: "de" }))).toBe(DEFAULT_LOCALE);
   });
 
   it("не падає, якщо сховище кидає помилку", () => {

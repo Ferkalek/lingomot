@@ -5,7 +5,7 @@ import { Select } from "@/components/ui/Select";
 import { AVAILABLE_LOCALES, isAvailableLocale, LOCALE_NAMES } from "@/lib/i18n/locale";
 import { setLocale, useLocale, useT } from "@/lib/i18n/react";
 
-/** Мова інтерфейсу (ADR-021): зараз лише українська; en/pl додаються в M7 і з'являться тут самі. */
+/** Мова інтерфейсу (ADR-021): українська, English, Polski; вибір зберігається в `localStorage`. */
 export function LanguageSection() {
   const t = useT();
   const locale = useLocale();

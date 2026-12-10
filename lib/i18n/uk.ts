@@ -14,6 +14,13 @@ const rowsNeedFix: PluralForms = {
   other: "{n} рядка потребують виправлення",
 };
 
+const daysAgo: PluralForms = {
+  one: "{n} день тому",
+  few: "{n} дні тому",
+  many: "{n} днів тому",
+  other: "{n} дня тому",
+};
+
 const words: PluralForms = {
   one: "{n} слово",
   few: "{n} слова",
@@ -89,12 +96,7 @@ export const uk = {
     never: "Ще не показувалось",
     today: "Сьогодні",
     yesterday: "Вчора",
-    daysAgo: {
-      one: "{n} день тому",
-      few: "{n} дні тому",
-      many: "{n} днів тому",
-      other: "{n} дня тому",
-    },
+    daysAgo,
   },
   directions: {
     forward: "Слово → переклад",
