@@ -14,3 +14,11 @@ export function daysBetween(a: Date, b: Date): number {
   const utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
   return Math.round((utcB - utcA) / 86_400_000);
 }
+
+/**
+ * Початок локального дня через `n` календарних днів від дня `date` (час доби відкидається).
+ * Рахується за компонентами дати, а не додаванням 24 год: перехід на літній/зимовий час не дає зсуву.
+ */
+export function addLocalDays(date: Date, n: number): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
+}

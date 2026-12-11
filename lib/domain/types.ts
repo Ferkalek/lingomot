@@ -36,3 +36,43 @@ export interface Card {
   createdAt: string;
   updatedAt: string;
 }
+
+/**
+ * Оцінка повторення (ADR-037): 1 — «Не знаю» (Again), 2 — «Важко» (Hard),
+ * 3 — «Добре» (Good), 4 — «Легко» (Easy). Значення збігаються з рейтингами планувальника.
+ */
+export type Grade = 1 | 2 | 3 | 4;
+
+/** Стан картки в планувальнику. Без хвилинних кроків (ADR-038) трапляються лише `new` і `review`. */
+export type CardState = "new" | "learning" | "review" | "relearning";
+
+/**
+ * Стан повторення одного напрямку картки (ADR-039). У кроці 2 M8 замінить `Progress`
+ * (поле `level` зникне; рівень для чіпів — `levelOf`).
+ */
+export interface FsrsProgress {
+  /** ISO UTC; null = ще не показувалось у цьому напрямку */
+  lastShownAt: string | null;
+  /** ISO UTC; null для нової картки. Для «Не знаю» — момент оцінки, інакше — початок локального дня */
+  due: string | null;
+  /** Стабільність, дні (0 для нової) */
+  stability: number;
+  /** Складність 1…10 (0 для нової) */
+  difficulty: number;
+  state: CardState;
+  reps: number;
+  lapses: number;
+}
+
+/** Запис журналу повторень (ADR-039, таблиця `reviews`). UI немає; збирається для майбутньої оптимізації. */
+export interface ReviewLog {
+  id: string;
+  cardId: string;
+  deckId: string;
+  direction: Direction;
+  grade: Grade;
+  /** ISO UTC */
+  reviewedAt: string;
+  before: FsrsProgress;
+  after: FsrsProgress;
+}

@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { daysBetween, startOfLocalDay } from "./days";
+import { addLocalDays, daysBetween, startOfLocalDay } from "./days";
 
 const originalTz = process.env.TZ;
 afterAll(() => {
@@ -61,5 +61,17 @@ describe.each(["Europe/Warsaw", "Europe/Kyiv", "America/New_York", "UTC"])("days
     expect(daysBetween(new Date(2026, 9, 25, 0, 0), new Date(2026, 9, 26, 0, 0))).toBe(1);
     expect(daysBetween(new Date(2026, 9, 24, 23, 59), new Date(2026, 9, 26, 0, 1))).toBe(2);
     expect(daysBetween(new Date(2026, 10, 1, 0, 0), new Date(2026, 10, 2, 0, 0))).toBe(1);
+  });
+});
+
+describe.each(["Europe/Warsaw", "America/New_York", "UTC"])("addLocalDays у зоні %s", (tz) => {
+  it("додає календарні дні й скидає час; перехід часу не дає зсуву", () => {
+    process.env.TZ = tz;
+    const a = addLocalDays(new Date(2026, 2, 28, 23, 30), 2); // через перехід на літній час
+    expect([a.getFullYear(), a.getMonth(), a.getDate(), a.getHours()]).toEqual([2026, 2, 30, 0]);
+    const b = addLocalDays(new Date(2026, 9, 24, 12), 3); // через перехід на зимовий час
+    expect([b.getMonth(), b.getDate(), b.getHours()]).toEqual([9, 27, 0]);
+    const c = addLocalDays(new Date(2026, 11, 30, 8), 3); // межа року
+    expect([c.getFullYear(), c.getMonth(), c.getDate()]).toEqual([2027, 0, 2]);
   });
 });
