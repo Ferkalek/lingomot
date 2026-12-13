@@ -19,6 +19,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { AnswerCheckDemo, FlashCardDemo, RatingButtonsDisabledDemo, SessionSummaryDemo, StudySessionDemo, StudySetupDemo } from "./study-demos";
 import { ClosableNoticeDemo, DeckEditorDemo, DeckListDemo, DialogDemo, EditableRowsDemo, PwaDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo, WordListDemo } from "./demos";
+import { emptyFsrsProgress, fromLegacyLevel } from "@/lib/domain/fsrs";
 import type { Card as WordCard, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 
@@ -29,7 +30,7 @@ const demoCards: WordCard[] = [1, 1, 2, 3, 3, 3].map((level, i) => ({
   deckId: "demo",
   term: "term",
   translation: "translation",
-  progress: { forward: { level: level as Level, lastShownAt: null }, reverse: { level: 1, lastShownAt: null } },
+  progress: { forward: fromLegacyLevel(level as Level, now, new Date(now)), reverse: emptyFsrsProgress() },
   createdAt: now,
   updatedAt: now,
 }));

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { buildSession, currentCard, isFinished, rateCurrent } from "@/lib/domain/queue";
-import type { Card, Direction, Level } from "@/lib/domain/types";
+import type { Card, Direction, Grade, Level } from "@/lib/domain/types";
 import { useT } from "@/lib/i18n/react";
 import { describeError } from "@/lib/storage";
 
@@ -24,7 +24,7 @@ type StudySessionProps = {
   /** Код мови слів колоди для `lang` на іноземних словах (WCAG 3.1.2) */
   language?: string;
   /** Зберегти оцінку (`Repository.rateCard`). Сесія просувається лише після успіху, тож вихід посеред сесії нічого не втрачає. */
-  onRate: (cardId: string, level: Level, now: Date) => Promise<void>;
+  onRate: (cardId: string, grade: Grade, now: Date) => Promise<void>;
   onExit: () => void;
 };
 
@@ -36,7 +36,7 @@ export function StudySession({ title, cards, direction, language, onRate, onExit
   const [revealed, setRevealed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
-  /** Остання оцінка кожного слова за сесію (id → рівень): з неї будується підсумок */
+  /** Остання оцінка кожного слова за сесію (id → рівень чіпа): з неї будується підсумок (вигляд для чотирьох оцінок — M8, крок 4) */
   const [lastLevels, setLastLevels] = useState<Readonly<Record<string, Level>>>({});
   const savingRef = useRef(false);
   const ratingsRef = useRef<HTMLDivElement>(null);
@@ -48,18 +48,18 @@ export function StudySession({ title, cards, direction, language, onRate, onExit
 
   const card = currentCard(session);
 
-  async function handleRate(level: Level) {
+  async function handleRate(grade: Grade) {
     if (!revealed || savingRef.current) return;
     const now = new Date();
-    const { session: next, rated } = rateCurrent(session, level, now);
+    const { session: next, rated } = rateCurrent(session, grade, now);
     if (rated === undefined) return;
     savingRef.current = true;
     setSaving(true);
     setError(undefined);
     try {
-      await onRate(rated.id, level, now);
+      await onRate(rated.id, grade, now);
       setSession(next);
-      setLastLevels((previous) => ({ ...previous, [rated.id]: level }));
+      setLastLevels((previous) => ({ ...previous, [rated.id]: Math.min(grade, 3) as Level }));
       setValue("");
       setRevealed(false);
     } catch (failure) {

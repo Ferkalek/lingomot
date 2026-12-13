@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { Card, Progress } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 import { StudySession } from "./StudySession";
+import { emptyFsrsProgress, fromLegacyLevel } from "@/lib/domain/fsrs";
 
 const iso = "2026-12-05T10:00:00.000Z";
-const fresh: Progress = { level: 1, lastShownAt: null };
+const fresh: Progress = emptyFsrsProgress();
 
 function word(id: string, term: string, translation: string, forward: Progress = fresh): Card {
   return { id, deckId: "d", term, translation, progress: { forward, reverse: fresh }, createdAt: iso, updatedAt: iso };
@@ -137,7 +138,7 @@ describe("StudySession", () => {
   });
 
   it("порожня черга (нічого повторювати) одразу показує завершення", () => {
-    setup({ cards: [word("z", "x", "y", { level: 3, lastShownAt: new Date().toISOString() })] });
+    setup({ cards: [word("z", "x", "y", fromLegacyLevel(3, new Date().toISOString(), new Date()))] });
     expect(screen.getByRole("status").textContent).toContain(t.study.sessionDone);
     counter("0 / 0");
   });

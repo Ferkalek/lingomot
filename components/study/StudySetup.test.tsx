@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Card, Deck } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 import { StudySetup } from "./StudySetup";
+import { emptyFsrsProgress, fromLegacyLevel } from "@/lib/domain/fsrs";
 
 const iso = "2026-12-05T10:00:00.000Z";
 const now = new Date("2026-12-05T12:00:00.000Z");
@@ -11,11 +12,11 @@ const decks: Deck[] = [
   { id: "b", title: "Б", createdAt: iso, updatedAt: iso },
 ];
 
-function word(id: string, forward: Card["progress"]["forward"], reverse = { level: 1 as const, lastShownAt: null as string | null }): Card {
+function word(id: string, forward: Card["progress"]["forward"], reverse = emptyFsrsProgress()): Card {
   return { id, deckId: "a", term: id, translation: id, progress: { forward, reverse }, createdAt: iso, updatedAt: iso };
 }
-const fresh = { level: 1 as const, lastShownAt: null };
-const doneToday = { level: 3 as const, lastShownAt: iso };
+const fresh = emptyFsrsProgress();
+const doneToday = fromLegacyLevel(3, iso, new Date(iso));
 
 function setup(cards: Card[] | undefined, extra: Partial<React.ComponentProps<typeof StudySetup>> = {}) {
   const props = {

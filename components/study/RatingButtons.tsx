@@ -1,7 +1,7 @@
 "use client";
 
 import { cx } from "@/lib/cx";
-import type { Level } from "@/lib/domain/types";
+import type { Grade, Level } from "@/lib/domain/types";
 import { useT } from "@/lib/i18n/react";
 
 const LEVELS: readonly Level[] = [1, 2, 3];
@@ -13,7 +13,8 @@ const styles: Record<Level, string> = {
 };
 
 type RatingButtonsProps = {
-  onRate: (level: Level) => void;
+  /** Оцінка 1–3 (до M8, крок 4: кнопки ще за трьома рівнями; «Легко» (4) з'явиться разом з ними) */
+  onRate: (grade: Grade) => void;
   /** Поки відповідь не відкрито: aria-disabled, клік ігнорується, елемент лишається фокусованим */
   disabled?: boolean;
 };
@@ -29,7 +30,7 @@ export function RatingButtons({ onRate, disabled = false }: RatingButtonsProps) 
           type="button"
           aria-disabled={disabled || undefined}
           onClick={() => {
-            if (!disabled) onRate(level);
+            if (!disabled) onRate(level satisfies Grade);
           }}
           className={cx(
             "flex h-bar flex-col items-center justify-center rounded-base border px-1 transition-colors duration-150 hover:bg-surface aria-disabled:pointer-events-none aria-disabled:opacity-50",

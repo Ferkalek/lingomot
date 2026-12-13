@@ -10,7 +10,7 @@ import { downloadTextFile } from "@/lib/download";
 import { plural } from "@/lib/i18n/plural";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { describeError, getRepository } from "@/lib/storage";
-import { parseBackup, type BackupV1 } from "@/lib/storage/backup";
+import { parseBackup, type BackupV2 } from "@/lib/storage/backup";
 import { backupFileName, serializeBackup } from "@/lib/storage/backup-file";
 
 type Message = { kind: "exported"; name: string } | { kind: "restored" } | { kind: "error"; error: unknown } | null;
@@ -21,7 +21,7 @@ export function BackupSection() {
   const locale = useLocale();
   const fileInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<Message>(null);
-  const [pending, setPending] = useState<BackupV1 | null>(null);
+  const [pending, setPending] = useState<BackupV2 | null>(null);
 
   async function onExport() {
     setMessage(null);

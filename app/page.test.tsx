@@ -8,7 +8,7 @@ import DecksPage from "./page";
 const repo = getRepository();
 
 beforeEach(async () => {
-  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+  await repo.importAll({ version: 2, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] });
 });
 
 describe("Колоди (головна)", () => {

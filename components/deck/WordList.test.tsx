@@ -4,6 +4,7 @@ import type { Card } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 import { RepositoryError } from "@/lib/storage/repository";
 import { WordList } from "./WordList";
+import { emptyFsrsProgress, fromLegacyLevel } from "@/lib/domain/fsrs";
 
 const now = new Date(2026, 11, 4, 12);
 
@@ -14,8 +15,8 @@ function card(id: string, term: string, translation: string, forward = 1, shown:
     term,
     translation,
     progress: {
-      forward: { level: forward as 1 | 2 | 3, lastShownAt: shown ? shown.toISOString() : null },
-      reverse: { level: 1, lastShownAt: null },
+      forward: fromLegacyLevel(forward as 1 | 2 | 3, shown ? shown.toISOString() : null, new Date(2026, 11, 4, 12)),
+      reverse: emptyFsrsProgress(),
     },
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",

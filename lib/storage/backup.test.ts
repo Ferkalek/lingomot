@@ -1,24 +1,43 @@
 import "fake-indexeddb/auto";
 import { afterEach, describe, expect, it } from "vitest";
-import { BackupError, parseBackup, type BackupV1 } from "./backup";
+import { emptyFsrsProgress, fromLegacyLevel, levelOf, scheduleReview } from "../domain/fsrs";
+import { BackupError, parseBackup, type BackupV2 } from "./backup";
 import { DexieRepository, LingomotDB } from "./dexie-repository";
 
 const ISO = "2026-06-15T10:00:00.000Z";
-const progress = () => ({ level: 1, lastShownAt: null });
+const progress = () => emptyFsrsProgress();
+const NOW = new Date(ISO);
 
-function valid(): BackupV1 {
+function valid(): BackupV2 {
+  const forward = scheduleReview(emptyFsrsProgress(), 3, NOW);
   return {
-    version: 1,
+    version: 2,
     exportedAt: ISO,
     decks: [{ id: "d1", title: "Польська", language: "pl", createdAt: ISO, updatedAt: ISO }],
     cards: [
       {
         id: "c1", deckId: "d1", term: "pies", translation: "собака",
-        progress: { forward: { level: 3, lastShownAt: ISO }, reverse: { level: 1, lastShownAt: null } },
+        progress: { forward, reverse: emptyFsrsProgress() },
         createdAt: ISO, updatedAt: ISO,
       },
     ],
+    reviews: [
+      { id: "r1", cardId: "c1", deckId: "d1", direction: "forward", grade: 3, reviewedAt: ISO, before: emptyFsrsProgress(), after: forward },
+    ],
   };
+}
+
+/** Файл старого формату v1 (до M8): `level` + `lastShownAt`, без журналу. */
+function legacyFile(): string {
+  return JSON.stringify({
+    version: 1,
+    exportedAt: ISO,
+    decks: [{ id: "d1", title: "Польська", language: "pl", createdAt: ISO, updatedAt: ISO }],
+    cards: [
+      { id: "c1", deckId: "d1", term: "pies", translation: "собака", progress: { forward: { level: 3, lastShownAt: ISO }, reverse: { level: 1, lastShownAt: null } }, createdAt: ISO, updatedAt: ISO },
+      { id: "c2", deckId: "d1", term: "kot", translation: "кіт", progress: { forward: { level: 2, lastShownAt: ISO }, reverse: { level: 1, lastShownAt: ISO } }, createdAt: ISO, updatedAt: ISO },
+    ],
+  });
 }
 
 function codeOf(source: string): string | undefined {
@@ -43,7 +62,7 @@ describe("parseBackup — коректні файли", () => {
   });
 
   it("порожня копія (без колод і карток) валідна", () => {
-    const empty = { version: 1, exportedAt: ISO, decks: [], cards: [] };
+    const empty = { version: 2, exportedAt: ISO, decks: [], cards: [], reviews: [] };
     expect(parseBackup(JSON.stringify(empty))).toEqual(empty);
   });
 
@@ -88,7 +107,7 @@ describe("parseBackup — помилки", () => {
   });
 
   it("версія: інша число → unsupported_version; відсутня чи не число → invalid_data", () => {
-    expect(codeOf(broken((b) => (b.version = 2)))).toBe("unsupported_version");
+    expect(codeOf(broken((b) => (b.version = 3)))).toBe("unsupported_version");
     expect(codeOf(broken((b) => (b.version = 0)))).toBe("unsupported_version");
     expect(codeOf(broken((b) => delete b.version))).toBe("invalid_data");
     expect(codeOf(broken((b) => (b.version = "1")))).toBe("invalid_data");
@@ -127,16 +146,60 @@ describe("parseBackup — помилки", () => {
     expect(codeOf(broken((b) => b.cards.push({ ...b.cards[0]! })))).toBe("invalid_data");
   });
 
-  it("прогрес: обидва напрямки, рівень 1–3, lastShownAt — дата або null", () => {
+  it("прогрес: обидва напрямки, стан, числа ≥ 0, дати — рядок або null", () => {
     const set = (key: string, value: unknown) =>
       broken((b) => ((b.cards[0]!.progress as Record<string, unknown>)[key] = value));
+    const withField = (field: string, value: unknown) => set("forward", { ...progress(), [field]: value });
     expect(codeOf(set("reverse", undefined))).toBe("invalid_data");
-    expect(codeOf(set("forward", { level: 4, lastShownAt: null }))).toBe("invalid_data");
-    expect(codeOf(set("forward", { level: "2", lastShownAt: null }))).toBe("invalid_data");
-    expect(codeOf(set("forward", { level: 2, lastShownAt: 123 }))).toBe("invalid_data");
-    expect(codeOf(set("forward", { level: 2, lastShownAt: "вчора" }))).toBe("invalid_data");
-    expect(codeOf(set("forward", { level: 2 }))).toBe("invalid_data");
+    expect(codeOf(withField("state", "done"))).toBe("invalid_data");
+    expect(codeOf(withField("stability", -1))).toBe("invalid_data");
+    expect(codeOf(withField("difficulty", "5"))).toBe("invalid_data");
+    expect(codeOf(withField("reps", 1.5))).toBe("invalid_data");
+    expect(codeOf(withField("lapses", -1))).toBe("invalid_data");
+    expect(codeOf(withField("due", 123))).toBe("invalid_data");
+    expect(codeOf(withField("due", "вчора"))).toBe("invalid_data");
+    expect(codeOf(withField("lastShownAt", "вчора"))).toBe("invalid_data");
+    expect(codeOf(set("forward", { lastShownAt: null }))).toBe("invalid_data");
     expect(codeOf(set("forward", progress()))).toBeUndefined();
+  });
+
+  it("журнал повторень: посилання на картку й колоду, оцінка 1–4, напрямок, стани до/після", () => {
+    const review = (mutate: (r: Record<string, unknown>) => void) =>
+      broken((b) => mutate((b.reviews as Record<string, unknown>[])[0]!));
+    expect(codeOf(review((r) => (r.cardId = "nope")))).toBe("invalid_data");
+    expect(codeOf(review((r) => (r.deckId = "nope")))).toBe("invalid_data");
+    expect(codeOf(review((r) => (r.grade = 5)))).toBe("invalid_data");
+    expect(codeOf(review((r) => (r.grade = 0)))).toBe("invalid_data");
+    expect(codeOf(review((r) => (r.direction = "both")))).toBe("invalid_data");
+    expect(codeOf(review((r) => (r.reviewedAt = "вчора")))).toBe("invalid_data");
+    expect(codeOf(review((r) => delete r.before))).toBe("invalid_data");
+    expect(codeOf(review((r) => (r.after = { state: "review" })))).toBe("invalid_data");
+    expect(codeOf(broken((b) => delete b.reviews))).toBe("invalid_data");
+    expect(codeOf(broken((b) => (b.reviews as unknown[]).push({ ...(b.reviews as unknown[])[0] as object })))).toBe("invalid_data");
+  });
+});
+
+describe("parseBackup — файли старого формату v1", () => {
+  const now = new Date(2026, 5, 20, 12);
+
+  it("перетворюються на v2: прогрес через fromLegacyLevel, журнал порожній", () => {
+    const parsed = parseBackup(legacyFile(), now);
+    expect(parsed.version).toBe(2);
+    expect(parsed.reviews).toEqual([]);
+    const [c1, c2] = parsed.cards;
+    expect(c1!.progress.forward).toEqual(fromLegacyLevel(3, ISO, now));
+    expect(levelOf(c1!.progress.forward)).toBe(3);
+    expect(c1!.progress.reverse).toEqual(emptyFsrsProgress());
+    expect(levelOf(c2!.progress.forward)).toBe(2);
+    expect(c2!.progress.reverse).toEqual(fromLegacyLevel(1, ISO, now));
+  });
+
+  it("зіпсований прогрес v1 → invalid_data; невідома версія → unsupported_version", () => {
+    const bad = JSON.parse(legacyFile());
+    bad.cards[0].progress.forward = { level: 4, lastShownAt: null };
+    expect(codeOf(JSON.stringify(bad))).toBe("invalid_data");
+    expect(codeOf(JSON.stringify({ ...JSON.parse(legacyFile()), version: 3 }))).toBe("unsupported_version");
+    expect(codeOf(JSON.stringify({ ...JSON.parse(legacyFile()), version: "1" }))).toBe("invalid_data");
   });
 });
 

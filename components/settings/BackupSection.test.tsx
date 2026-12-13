@@ -11,7 +11,7 @@ const download = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/download", () => ({ downloadTextFile: download }));
 
 const repo = getRepository();
-const empty = { version: 1 as const, exportedAt: new Date().toISOString(), decks: [], cards: [] };
+const empty = { version: 2 as const, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] };
 
 beforeEach(async () => {
   download.mockClear();
@@ -90,7 +90,7 @@ describe("BackupSection — відновлення", () => {
 
   it("невідома версія й пошкоджена структура → свої тексти помилок", async () => {
     render(<BackupSection />);
-    pick(JSON.stringify({ version: 2, exportedAt: "2026-01-01T00:00:00.000Z", decks: [], cards: [] }));
+    pick(JSON.stringify({ version: 3, exportedAt: "2026-01-01T00:00:00.000Z", decks: [], cards: [], reviews: [] }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t.errors.backup.unsupported_version));
     pick(JSON.stringify({ version: 1, exportedAt: "2026-01-01T00:00:00.000Z", decks: "x", cards: [] }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t.errors.backup.invalid_data));

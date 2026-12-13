@@ -14,7 +14,7 @@ function deck(title: string, language?: string): Deck {
 const headings = () => screen.queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
 
 beforeEach(async () => {
-  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+  await repo.importAll({ version: 2, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] });
 });
 
 describe("DeckList", () => {

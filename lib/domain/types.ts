@@ -1,6 +1,6 @@
 /** Доменні типи (00-product.md, «Сутності»). */
 
-/** 1 — не знаю, 2 — невпевнено, 3 — добре */
+/** Похідний показник для чіпів (`levelOf`, ADR-039), не зберігається: 1 — не знаю, 2 — невпевнено, 3 — добре */
 export type Level = 1 | 2 | 3;
 
 /** forward: слово → переклад; reverse: переклад → слово */
@@ -15,13 +15,6 @@ export interface Deck {
   /** ISO UTC */
   createdAt: string;
   updatedAt: string;
-}
-
-export interface Progress {
-  /** За замовчуванням 1 */
-  level: Level;
-  /** null = ще не показувалось у цьому напрямку */
-  lastShownAt: string | null;
 }
 
 export interface Card {
@@ -46,11 +39,8 @@ export type Grade = 1 | 2 | 3 | 4;
 /** Стан картки в планувальнику. Без хвилинних кроків (ADR-038) трапляються лише `new` і `review`. */
 export type CardState = "new" | "learning" | "review" | "relearning";
 
-/**
- * Стан повторення одного напрямку картки (ADR-039). У кроці 2 M8 замінить `Progress`
- * (поле `level` зникне; рівень для чіпів — `levelOf`).
- */
-export interface FsrsProgress {
+/** Стан повторення одного напрямку картки (ADR-039). Рівня для чіпів тут немає — його дає `levelOf`. */
+export interface Progress {
   /** ISO UTC; null = ще не показувалось у цьому напрямку */
   lastShownAt: string | null;
   /** ISO UTC; null для нової картки. Для «Не знаю» — момент оцінки, інакше — початок локального дня */
@@ -73,6 +63,6 @@ export interface ReviewLog {
   grade: Grade;
   /** ISO UTC */
   reviewedAt: string;
-  before: FsrsProgress;
-  after: FsrsProgress;
+  before: Progress;
+  after: Progress;
 }

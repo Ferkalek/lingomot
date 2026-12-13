@@ -1,3 +1,4 @@
+import { emptyFsrsProgress } from "@/lib/domain/fsrs";
 import "fake-indexeddb/auto";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +14,7 @@ const repo = getRepository();
 beforeEach(async () => {
   nav.params = new URLSearchParams();
   nav.push.mockClear();
-  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+  await repo.importAll({ version: 2, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] });
 });
 
 async function seed() {
@@ -63,7 +64,7 @@ describe("/deck", () => {
     const saved = await repo.listCards(deck.id);
     expect(saved.map((c) => c.term).sort()).toEqual(["pear", "run"]);
     // прогрес не змінюється редагуванням
-    expect(saved.find((c) => c.term === "pear")?.progress.forward.level).toBe(1);
+    expect(saved.find((c) => c.term === "pear")?.progress.forward).toEqual(emptyFsrsProgress());
   });
 
   it("видалення слова після підтвердження прибирає його зі сховища; решта лишається", async () => {

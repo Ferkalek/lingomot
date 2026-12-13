@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { countLevels, groupDecks } from "./decks";
 import type { Card, Deck, Level } from "./types";
+import { fromLegacyLevel } from "./fsrs";
 
 function deck(title: string, language?: string): Deck {
   return { id: title, title, language, createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
@@ -77,7 +78,7 @@ function card(forward: Level, reverse: Level): Card {
     deckId: "d",
     term: "a",
     translation: "b",
-    progress: { forward: { level: forward, lastShownAt: null }, reverse: { level: reverse, lastShownAt: null } },
+    progress: { forward: fromLegacyLevel(forward, "2026-12-01T10:00:00.000Z", new Date(2026, 11, 2, 12)), reverse: fromLegacyLevel(reverse, "2026-12-01T10:00:00.000Z", new Date(2026, 11, 2, 12)) },
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
   };

@@ -1,3 +1,4 @@
+import { emptyFsrsProgress, scheduleReview } from "@/lib/domain/fsrs";
 import "fake-indexeddb/auto";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -7,7 +8,7 @@ import { getRepository } from "./index";
 const repo = getRepository();
 
 beforeEach(async () => {
-  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+  await repo.importAll({ version: 2, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] });
 });
 
 describe("useDecks", () => {
@@ -64,7 +65,7 @@ describe("useCards", () => {
       await repo.rateCard(cardId, "reverse", 3, now);
     });
     await waitFor(() =>
-      expect(result.current?.[0]?.progress.reverse).toEqual({ level: 3, lastShownAt: now.toISOString() }),
+      expect(result.current?.[0]?.progress.reverse).toEqual(scheduleReview(emptyFsrsProgress(), 3, now)),
     );
 
     await act(async () => {

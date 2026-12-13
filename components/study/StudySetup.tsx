@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
 import { Select } from "@/components/ui/Select";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { isDue } from "@/lib/domain/level";
+import { isReviewDue } from "@/lib/domain/fsrs";
 import type { Card as WordCard, Deck, Direction } from "@/lib/domain/types";
 import { useT } from "@/lib/i18n/react";
 
@@ -32,7 +32,7 @@ type StudySetupProps = {
  */
 export function StudySetup({ decks, deckId, onDeckChange, direction, onDirectionChange, cards, onStart, now }: StudySetupProps) {
   const t = useT();
-  const due = cards ? cards.filter((card) => isDue(card, direction, now ?? new Date())).length : undefined;
+  const due = cards ? cards.filter((card) => isReviewDue(card.progress[direction], now ?? new Date())).length : undefined;
 
   return (
     <Card className="flex flex-col gap-4">

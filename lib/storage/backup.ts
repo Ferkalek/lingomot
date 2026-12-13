@@ -1,13 +1,19 @@
-import type { Card, Deck, Level, Progress } from "../domain/types";
+import type { Card, CardState, Deck, Direction, Grade, Progress, ReviewLog } from "../domain/types";
 import { normalizeLegacyLanguage } from "../domain/languages";
+import { migrateLegacyProgress } from "./legacy";
 
-/** Формат резервної копії (JSON). Версіонований: зміна формату = нова версія. */
-export interface BackupV1 {
-  version: 1;
+/**
+ * Формат резервної копії (JSON). Версіонований: зміна формату = нова версія.
+ * v2 (M8, ADR-039): прогрес — стан повторення, є журнал повторень. Файли v1 (`level` + `lastShownAt`)
+ * приймаються й перетворюються при розборі; експорт завжди v2.
+ */
+export interface BackupV2 {
+  version: 2;
   /** ISO UTC. */
   exportedAt: string;
   decks: Deck[];
   cards: Card[];
+  reviews: ReviewLog[];
 }
 
 export type BackupErrorCode = "invalid_json" | "unsupported_version" | "invalid_data";
@@ -58,15 +64,47 @@ function isoDate(value: unknown, path: string): string {
   return value;
 }
 
+const CARD_STATES: readonly CardState[] = ["new", "learning", "review", "relearning"];
+const DIRECTIONS: readonly Direction[] = ["forward", "reverse"];
+
+function nonNegativeNumber(obj: Record<string, unknown>, key: string, path: string, integer = false): number {
+  const value = obj[key];
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || (integer && !Number.isInteger(value))) {
+    fail("invalid_data", `${path}.${key}: expected ${integer ? "non-negative integer" : "non-negative number"}`);
+  }
+  return value;
+}
+
+function nullableDate(obj: Record<string, unknown>, key: string, path: string): string | null {
+  const value = obj[key];
+  return value === null ? null : isoDate(value, `${path}.${key}`);
+}
+
+/** Прогрес у форматі v2 (стан повторення). */
 function parseProgress(value: unknown, path: string): Progress {
+  const obj = record(value, path);
+  const state = obj.state;
+  if (typeof state !== "string" || !CARD_STATES.includes(state as CardState)) {
+    fail("invalid_data", `${path}.state: expected one of ${CARD_STATES.join(", ")}`);
+  }
+  return {
+    lastShownAt: nullableDate(obj, "lastShownAt", path),
+    due: nullableDate(obj, "due", path),
+    stability: nonNegativeNumber(obj, "stability", path),
+    difficulty: nonNegativeNumber(obj, "difficulty", path),
+    state: state as CardState,
+    reps: nonNegativeNumber(obj, "reps", path, true),
+    lapses: nonNegativeNumber(obj, "lapses", path, true),
+  };
+}
+
+/** Прогрес у форматі v1 (`level` 1–3 + `lastShownAt`) → стан повторення (ADR-039, п. 4). */
+function parseLegacyProgress(value: unknown, path: string, now: Date): Progress {
   const obj = record(value, path);
   const level = obj.level;
   if (level !== 1 && level !== 2 && level !== 3) fail("invalid_data", `${path}.level: expected 1, 2 or 3`);
   const shown = obj.lastShownAt;
-  return {
-    level: level satisfies Level,
-    lastShownAt: shown === null ? null : isoDate(shown, `${path}.lastShownAt`),
-  };
+  return migrateLegacyProgress({ level, lastShownAt: shown === null ? null : isoDate(shown, `${path}.lastShownAt`) }, now);
 }
 
 const titleKey = (title: string): string => title.trim().toLocaleLowerCase();
@@ -74,9 +112,10 @@ const titleKey = (title: string): string => title.trim().toLocaleLowerCase();
 /**
  * Розбір і перевірка файлу резервної копії перед `Repository.importAll`.
  * Перевіряє структуру, версію й цілісність: унікальні id, унікальні назви колод (без урахування регістру),
- * кожна картка посилається на колоду з файлу. Зайві поля відкидаються. Кидає `BackupError`.
+ * кожна картка посилається на колоду з файлу, кожен запис журналу — на картку з файлу. Зайві поля відкидаються.
+ * Файл v1 перетворюється на v2 (журнал порожній); `now` — момент перетворення (для «до повторення» рівня 1). Кидає `BackupError`.
  */
-export function parseBackup(source: string): BackupV1 {
+export function parseBackup(source: string, now: Date = new Date()): BackupV2 {
   let data: unknown;
   try {
     data = JSON.parse(source);
@@ -86,8 +125,8 @@ export function parseBackup(source: string): BackupV1 {
   const root = record(data, "root");
 
   const version = root.version;
-  if (typeof version === "number" && version !== 1) fail("unsupported_version", `version ${version} is not supported`);
-  if (version !== 1) fail("invalid_data", "version: expected 1");
+  if (typeof version === "number" && version !== 1 && version !== 2) fail("unsupported_version", `version ${version} is not supported`);
+  if (version !== 1 && version !== 2) fail("invalid_data", "version: expected 1 or 2");
 
   const exportedAt = isoDate(root.exportedAt, "exportedAt");
 
@@ -115,6 +154,9 @@ export function parseBackup(source: string): BackupV1 {
     return deck;
   });
 
+  const readProgress = (value: unknown, path: string): Progress =>
+    version === 1 ? parseLegacyProgress(value, path, now) : parseProgress(value, path);
+
   const cardIds = new Set<string>();
   const cards = array(root.cards, "cards").map((item, i): Card => {
     const path = `cards[${i}]`;
@@ -131,13 +173,42 @@ export function parseBackup(source: string): BackupV1 {
       term: text(obj, "term", path),
       translation: text(obj, "translation", path),
       progress: {
-        forward: parseProgress(progress.forward, `${path}.progress.forward`),
-        reverse: parseProgress(progress.reverse, `${path}.progress.reverse`),
+        forward: readProgress(progress.forward, `${path}.progress.forward`),
+        reverse: readProgress(progress.reverse, `${path}.progress.reverse`),
       },
       createdAt: isoDate(obj.createdAt, `${path}.createdAt`),
       updatedAt: isoDate(obj.updatedAt, `${path}.updatedAt`),
     };
   });
 
-  return { version: 1, exportedAt, decks, cards };
+  const reviewIds = new Set<string>();
+  const reviews = version === 1 ? [] : array(root.reviews, "reviews").map((item, i): ReviewLog => {
+    const path = `reviews[${i}]`;
+    const obj = record(item, path);
+    const id = nonEmptyString(obj, "id", path);
+    const cardId = nonEmptyString(obj, "cardId", path);
+    const deckId = nonEmptyString(obj, "deckId", path);
+    if (reviewIds.has(id)) fail("invalid_data", `${path}.id: duplicate id`);
+    if (!cardIds.has(cardId)) fail("invalid_data", `${path}.cardId: unknown card`);
+    if (!deckIds.has(deckId)) fail("invalid_data", `${path}.deckId: unknown deck`);
+    reviewIds.add(id);
+    const direction = obj.direction;
+    if (typeof direction !== "string" || !DIRECTIONS.includes(direction as Direction)) {
+      fail("invalid_data", `${path}.direction: expected forward or reverse`);
+    }
+    const grade = obj.grade;
+    if (grade !== 1 && grade !== 2 && grade !== 3 && grade !== 4) fail("invalid_data", `${path}.grade: expected 1, 2, 3 or 4`);
+    return {
+      id,
+      cardId,
+      deckId,
+      direction: direction as Direction,
+      grade: grade satisfies Grade,
+      reviewedAt: isoDate(obj.reviewedAt, `${path}.reviewedAt`),
+      before: parseProgress(obj.before, `${path}.before`),
+      after: parseProgress(obj.after, `${path}.after`),
+    };
+  });
+
+  return { version: 2, exportedAt, decks, cards, reviews };
 }

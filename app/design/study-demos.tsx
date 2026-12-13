@@ -8,6 +8,7 @@ import { SessionSummary } from "@/components/study/SessionSummary";
 import { StudySession } from "@/components/study/StudySession";
 import { StudySetup } from "@/components/study/StudySetup";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { fromLegacyLevel } from "@/lib/domain/fsrs";
 import type { Card, Deck, Direction } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 
@@ -77,7 +78,7 @@ const demoDecks: Deck[] = [
 ];
 
 function demoWord(id: string, term: string, translation: string, shownAt: string | null, level: 1 | 3): Card {
-  const progress = { level, lastShownAt: shownAt };
+  const progress = fromLegacyLevel(level, shownAt, new Date());
   return { id, deckId: "d1", term, translation, progress: { forward: progress, reverse: progress }, createdAt: nowIso, updatedAt: nowIso };
 }
 

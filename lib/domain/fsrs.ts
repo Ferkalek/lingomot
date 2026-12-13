@@ -1,6 +1,6 @@
 import { createEmptyCard, fsrs, generatorParameters, State, type Card as LibCard, type Grade as LibGrade } from "ts-fsrs";
 import { addLocalDays, daysBetween } from "../time/days";
-import type { CardState, FsrsProgress, Grade, Level } from "./types";
+import type { Card, CardState, Direction, Grade, Level, Progress } from "./types";
 
 /**
  * Єдине місце, що імпортує `ts-fsrs` (ADR-036). Решта коду бачить лише наші типи.
@@ -48,11 +48,11 @@ const STATE_TO_LIB: Record<CardState, State> = {
 };
 
 /** Стан нової (ще не показаної) картки. */
-export function emptyFsrsProgress(): FsrsProgress {
+export function emptyFsrsProgress(): Progress {
   return { lastShownAt: null, due: null, stability: 0, difficulty: 0, state: "new", reps: 0, lapses: 0 };
 }
 
-function toLibraryCard(progress: FsrsProgress, libNow: Date): LibCard {
+function toLibraryCard(progress: Progress, libNow: Date): LibCard {
   const lastShown = progress.lastShownAt === null ? null : new Date(progress.lastShownAt);
   if (progress.state === "new" || lastShown === null || Number.isNaN(lastShown.getTime())) {
     return createEmptyCard(libNow);
@@ -78,7 +78,7 @@ function toLibraryCard(progress: FsrsProgress, libNow: Date): LibCard {
  * Оцінки 2–4: `due` — початок локального дня через max(1, інтервал) днів (мінімум наступний день).
  * Оцінка 1: `due = now` — картка лишається «до повторення» (ADR-038).
  */
-export function scheduleReview(progress: FsrsProgress, grade: Grade, now: Date): FsrsProgress {
+export function scheduleReview(progress: Progress, grade: Grade, now: Date): Progress {
   const libNow = calendarTime(now);
   const { card } = scheduler.next(toLibraryCard(progress, libNow), libNow, grade as LibGrade);
   const iso = now.toISOString();
@@ -95,7 +95,7 @@ export function scheduleReview(progress: FsrsProgress, grade: Grade, now: Date):
 }
 
 /** Прогнозований інтервал у календарних днях для кожної оцінки (0 = «одразу»); для підписів кнопок. */
-export function previewIntervals(progress: FsrsProgress, now: Date): Record<Grade, number> {
+export function previewIntervals(progress: Progress, now: Date): Record<Grade, number> {
   const days = (grade: Grade): number => {
     const next = scheduleReview(progress, grade, now);
     return next.due === null ? 0 : Math.max(0, daysBetween(now, new Date(next.due)));
@@ -104,14 +104,14 @@ export function previewIntervals(progress: FsrsProgress, now: Date): Record<Grad
 }
 
 /** Чи картка «до повторення» у цьому напрямку (ADR-016, ADR-035): не показувалась або `due ≤ now`. */
-export function isReviewDue(progress: FsrsProgress, now: Date): boolean {
+export function isReviewDue(progress: Progress, now: Date): boolean {
   if (progress.lastShownAt === null || progress.due === null) return true;
   const due = Date.parse(progress.due);
   return Number.isNaN(due) || due <= now.getTime();
 }
 
 /** Похідний рівень для чіпів (ADR-039, п. 3). */
-export function levelOf(progress: FsrsProgress): Level {
+export function levelOf(progress: Progress): Level {
   if (progress.state !== "review" || progress.stability < LEVEL_2_MIN_STABILITY) return 1;
   return progress.stability < LEVEL_3_MIN_STABILITY ? 2 : 3;
 }
@@ -121,7 +121,7 @@ export function levelOf(progress: FsrsProgress): Level {
  * Рівень 1 — «забута»: `due = now`; рівні 2 і 3 — стабільність 1 і 3 дні, `due` збігається зі старим розкладом
  * (початок локального дня `lastShownAt` + 1 або 3 дні).
  */
-export function fromLegacyLevel(level: Level, lastShownAt: string | null, now: Date): FsrsProgress {
+export function fromLegacyLevel(level: Level, lastShownAt: string | null, now: Date): Progress {
   if (lastShownAt === null) return emptyFsrsProgress();
   const shown = new Date(lastShownAt);
   if (Number.isNaN(shown.getTime())) return emptyFsrsProgress();
@@ -136,5 +136,17 @@ export function fromLegacyLevel(level: Level, lastShownAt: string | null, now: D
     lastShownAt: iso,
     due: addLocalDays(shown, level === 2 ? 1 : 3).toISOString(),
     stability,
+  };
+}
+
+/**
+ * Нова картка після оцінки: змінюється лише прогрес зазначеного напрямку (ADR-018) і `updatedAt`;
+ * вхідна картка не мутується. Єдине місце, де оцінка застосовується до картки (черга й сховище).
+ */
+export function applyGrade(card: Card, direction: Direction, grade: Grade, now: Date): Card {
+  return {
+    ...card,
+    progress: { ...card.progress, [direction]: scheduleReview(card.progress[direction], grade, now) },
+    updatedAt: now.toISOString(),
   };
 }

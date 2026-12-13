@@ -1,3 +1,4 @@
+import { emptyFsrsProgress, levelOf } from "@/lib/domain/fsrs";
 import "fake-indexeddb/auto";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +16,7 @@ const due = (n: number) => t.study.setup.due.replace("{n}", String(n));
 beforeEach(async () => {
   nav.params = new URLSearchParams();
   window.localStorage.removeItem(STUDY_PREFS_KEY);
-  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+  await repo.importAll({ version: 2, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] });
 });
 
 async function deckWith(title: string, words: Array<[string, string]>) {
@@ -101,9 +102,10 @@ describe("/study", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain(t.study.sessionDone));
 
     const saved = (await repo.listCards(deck.id)).find((c) => c.id === cards[0]!.id)!;
-    expect(saved.progress.forward.level).toBe(3);
+    expect(levelOf(saved.progress.forward)).toBe(2);
+    expect(saved.progress.forward.state).toBe("review");
     expect(saved.progress.forward.lastShownAt).not.toBeNull();
-    expect(saved.progress.reverse).toEqual({ level: 1, lastShownAt: null });
+    expect(saved.progress.reverse).toEqual(emptyFsrsProgress());
 
     fireEvent.click(screen.getAllByRole("button", { name: t.study.exit })[0]!);
     expect(screen.getByRole("heading", { level: 1, name: t.study.pageTitle })).toBeTruthy();

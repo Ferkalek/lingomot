@@ -1,8 +1,9 @@
 import Dexie, { type Table } from "dexie";
 import { normalizeLegacyLanguage } from "../domain/languages";
-import { rate } from "../domain/level";
-import type { Card, Deck, Direction, Level, Progress } from "../domain/types";
-import type { BackupV1 } from "./backup";
+import { applyGrade, emptyFsrsProgress, fromLegacyLevel } from "../domain/fsrs";
+import type { Card, Deck, Direction, Grade, Progress, ReviewLog } from "../domain/types";
+import type { BackupV2 } from "./backup";
+import { migrateLegacyProgress } from "./legacy";
 import {
   RepositoryError,
   type NewCard,
@@ -21,6 +22,7 @@ export class LingomotDB extends Dexie {
   // `declare`: звичайні поля класу перекрили б таблиці, які Dexie створює сам
   declare decks: Table<Deck, string>;
   declare cards: Table<Card, string>;
+  declare reviews: Table<ReviewLog, string>;
 
   constructor(name = "lingomot") {
     super(name);
@@ -42,6 +44,26 @@ export class LingomotDB extends Dexie {
             if (deck.language) deck.language = normalizeLegacyLanguage(deck.language);
           }),
       );
+    // v3 (M8, ADR-039): прогрес — стан повторення замість `level`; нова таблиця журналу повторень.
+    // Старий `{ level, lastShownAt }` перетворюється через `fromLegacyLevel`; вже нові записи не чіпаються.
+    this.version(3)
+      .stores({
+        decks: "id, title",
+        cards: "id, deckId",
+        reviews: "id, cardId, deckId",
+      })
+      .upgrade((tx) => {
+        const now = new Date();
+        return tx
+          .table<Card, string>("cards")
+          .toCollection()
+          .modify((card) => {
+            const progress = card.progress as unknown as Record<Direction, unknown>;
+            for (const direction of ["forward", "reverse"] as const) {
+              progress[direction] = migrateLegacyProgress(progress[direction], now);
+            }
+          });
+      });
   }
 }
 
@@ -56,8 +78,6 @@ function normalizeLanguage(language: string | undefined): string | undefined {
   const value = (language ?? "").trim().slice(0, MAX_LANGUAGE_LENGTH).trim();
   return value === "" ? undefined : value;
 }
-
-const emptyProgress = (): Progress => ({ level: 1, lastShownAt: null });
 
 export class DexieRepository implements Repository {
   private readonly db: LingomotDB;
@@ -97,8 +117,8 @@ export class DexieRepository implements Repository {
       term,
       translation,
       progress: {
-        forward: progress?.forward ?? emptyProgress(),
-        reverse: progress?.reverse ?? emptyProgress(),
+        forward: progress?.forward ?? emptyFsrsProgress(),
+        reverse: progress?.reverse ?? emptyFsrsProgress(),
       },
       createdAt: iso,
       updatedAt: iso,
@@ -142,7 +162,8 @@ export class DexieRepository implements Repository {
   }
 
   deleteDeck(id: string): Promise<void> {
-    return this.db.transaction("rw", this.db.decks, this.db.cards, async () => {
+    return this.db.transaction("rw", this.db.decks, this.db.cards, this.db.reviews, async () => {
+      await this.db.reviews.where("deckId").equals(id).delete();
       await this.db.cards.where("deckId").equals(id).delete();
       await this.db.decks.delete(id);
     });
@@ -173,27 +194,42 @@ export class DexieRepository implements Repository {
     });
   }
 
-  rateCard(id: string, direction: Direction, level: Level, now: Date): Promise<Card> {
-    return this.db.transaction("rw", this.db.cards, async () => {
+  rateCard(id: string, direction: Direction, grade: Grade, now: Date): Promise<Card> {
+    return this.db.transaction("rw", this.db.cards, this.db.reviews, async () => {
       const card = await this.db.cards.get(id);
       if (!card) throw new RepositoryError("not_found");
-      const next = rate(card, direction, level, now);
+      const next = applyGrade(card, direction, grade, now);
+      const log: ReviewLog = {
+        id: this.newId(),
+        cardId: card.id,
+        deckId: card.deckId,
+        direction,
+        grade,
+        reviewedAt: now.toISOString(),
+        before: card.progress[direction],
+        after: next.progress[direction],
+      };
       await this.db.cards.put(next);
+      await this.db.reviews.add(log);
       return next;
     });
   }
 
   deleteCard(id: string): Promise<void> {
-    return this.db.cards.delete(id);
+    return this.db.transaction("rw", this.db.cards, this.db.reviews, async () => {
+      await this.db.reviews.where("cardId").equals(id).delete();
+      await this.db.cards.delete(id);
+    });
   }
 
   createDeckWithCards(input: NewDeck, rows: readonly ParsedRow[]): Promise<Deck> {
     return this.db.transaction("rw", this.db.decks, this.db.cards, async () => {
       await this.assertTitleFree(input.title);
       const deck = this.makeDeck(input);
+      const now = this.now();
       const cards = rows.map((row) =>
         this.makeCard(deck.id, row.term, row.translation, {
-          forward: { level: row.level ?? 1, lastShownAt: row.lastShownAt ?? null },
+          forward: fromLegacyLevel(row.level ?? 1, row.lastShownAt ?? null, now),
         }),
       );
       await this.db.decks.add(deck);
@@ -202,21 +238,24 @@ export class DexieRepository implements Repository {
     });
   }
 
-  exportAll(): Promise<BackupV1> {
-    return this.db.transaction("r", this.db.decks, this.db.cards, async () => ({
-      version: 1 as const,
+  exportAll(): Promise<BackupV2> {
+    return this.db.transaction("r", this.db.decks, this.db.cards, this.db.reviews, async () => ({
+      version: 2 as const,
       exportedAt: this.now().toISOString(),
       decks: await this.db.decks.toArray(),
       cards: await this.db.cards.toArray(),
+      reviews: await this.db.reviews.toArray(),
     }));
   }
 
-  importAll(data: BackupV1): Promise<void> {
-    return this.db.transaction("rw", this.db.decks, this.db.cards, async () => {
+  importAll(data: BackupV2): Promise<void> {
+    return this.db.transaction("rw", this.db.decks, this.db.cards, this.db.reviews, async () => {
       await this.db.decks.clear();
       await this.db.cards.clear();
+      await this.db.reviews.clear();
       await this.db.decks.bulkAdd(data.decks);
       await this.db.cards.bulkAdd(data.cards);
+      await this.db.reviews.bulkAdd(data.reviews);
     });
   }
 }

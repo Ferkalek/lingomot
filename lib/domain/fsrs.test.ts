@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { addLocalDays, startOfLocalDay } from "../time/days";
+import { addLocalDays, daysBetween, startOfLocalDay } from "../time/days";
 import {
+  applyGrade,
   emptyFsrsProgress,
   fromLegacyLevel,
   isReviewDue,
@@ -8,14 +9,18 @@ import {
   previewIntervals,
   scheduleReview,
 } from "./fsrs";
-import { isDue } from "./level";
-import type { Card, FsrsProgress, Grade, Level } from "./types";
+import type { Card, Grade, Level, Progress } from "./types";
 
 const originalTz = process.env.TZ;
 afterAll(() => {
   if (originalTz === undefined) delete process.env.TZ;
   else process.env.TZ = originalTz;
 });
+
+/** Правило старої схеми (рівень 1/2/3, інтервали 0/1/3 дні; видалено в M8): еталон для перевірки міграції. */
+const LEGACY_INTERVAL: Record<Level, number> = { 1: 0, 2: 1, 3: 3 };
+const legacyIsDue = (level: Level, shownAt: Date, now: Date): boolean =>
+  level === 1 || daysBetween(shownAt, now) >= LEGACY_INTERVAL[level];
 
 const ZONES = ["Europe/Warsaw", "Europe/Kyiv", "America/New_York", "UTC"];
 
@@ -69,7 +74,7 @@ describe.each(ZONES)("fsrs у зоні %s", (tz) => {
   });
 
   describe("scheduleReview: календарні дні", () => {
-    const after = (grade: Grade, first: Date, second: Date): FsrsProgress =>
+    const after = (grade: Grade, first: Date, second: Date): Progress =>
       scheduleReview(scheduleReview(emptyFsrsProgress(), 3, first), grade, second);
 
     it("година доби не впливає: ввечері й зранку того ж дня — той самий результат", () => {
@@ -166,7 +171,7 @@ describe.each(ZONES)("fsrs у зоні %s", (tz) => {
 
     it("зіпсований due не ховає картку", () => {
       use();
-      const p: FsrsProgress = { ...emptyFsrsProgress(), state: "review", lastShownAt: "2026-12-10T10:00:00.000Z", due: "oops" };
+      const p: Progress = { ...emptyFsrsProgress(), state: "review", lastShownAt: "2026-12-10T10:00:00.000Z", due: "oops" };
       expect(isReviewDue(p, at(2026, 12, 10))).toBe(true);
     });
   });
@@ -184,7 +189,7 @@ describe.each(ZONES)("fsrs у зоні %s", (tz) => {
 
     it("межі: < 1 день → 1, [1; 3) → 2, ≥ 3 → 3; стан не review → 1", () => {
       use();
-      const base: FsrsProgress = { ...emptyFsrsProgress(), state: "review", lastShownAt: "2026-12-10T10:00:00.000Z" };
+      const base: Progress = { ...emptyFsrsProgress(), state: "review", lastShownAt: "2026-12-10T10:00:00.000Z" };
       expect(levelOf({ ...base, stability: 0.99 })).toBe(1);
       expect(levelOf({ ...base, stability: 1 })).toBe(2);
       expect(levelOf({ ...base, stability: 2.99 })).toBe(2);
@@ -253,29 +258,35 @@ describe.each(ZONES)("fsrs у зоні %s", (tz) => {
       const shownAt = at(2026, 3, 27, 20); // поруч із переходом на літній час
       const iso = shownAt.toISOString();
       const migrated = fromLegacyLevel(level, iso, at(2026, 3, 27, 21));
-      const old: Card = {
-        id: "c",
-        deckId: "d",
-        term: "a",
-        translation: "b",
-        progress: {
-          forward: { level, lastShownAt: iso },
-          reverse: { level: 1, lastShownAt: null },
-        },
-        createdAt: iso,
-        updatedAt: iso,
-      };
       for (let day = 27; day <= 32; day++) {
         for (const hour of [0, 6, 23]) {
           const t = new Date(2026, 2, day, hour, 30);
           if (level === 1) {
             // рівень 1 у старій схемі завжди «до повторення»; у новій — після моменту міграції
-            expect(isDue(old, "forward", t)).toBe(true);
+            expect(legacyIsDue(level, shownAt, t)).toBe(true);
             continue;
           }
-          expect(isReviewDue(migrated, t), `рівень ${level}, ${t.toISOString()}`).toBe(isDue(old, "forward", t));
+          expect(isReviewDue(migrated, t), `рівень ${level}, ${t.toISOString()}`).toBe(legacyIsDue(level, shownAt, t));
         }
       }
+    });
+  });
+  describe("applyGrade", () => {
+    const card: Card = {
+      id: "c", deckId: "d", term: "run", translation: "бігти",
+      progress: { forward: emptyFsrsProgress(), reverse: emptyFsrsProgress() },
+      createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-01T10:00:00.000Z",
+    };
+
+    it("змінює лише зазначений напрямок і updatedAt; вхідну картку не мутує", () => {
+      use();
+      const now = at(2026, 12, 10, 12);
+      const out = applyGrade(card, "reverse", 3, now);
+      expect(out.progress.reverse).toEqual(scheduleReview(emptyFsrsProgress(), 3, now));
+      expect(out.progress.forward).toEqual(emptyFsrsProgress());
+      expect(out.updatedAt).toBe(now.toISOString());
+      expect(card.progress.reverse).toEqual(emptyFsrsProgress());
+      expect(card.updatedAt).toBe("2026-12-01T10:00:00.000Z");
     });
   });
 });
