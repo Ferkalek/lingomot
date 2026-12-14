@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { DeckCard } from "@/components/deck/DeckCard";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Input } from "@/components/ui/Input";
+import { GradeChip } from "@/components/ui/GradeChip";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Notice } from "@/components/ui/Notice";
@@ -97,6 +98,14 @@ export default function DesignPage() {
           <LevelChip size="sm" level={3} count={2} />
           <LevelChip level={2} count={2} />
           <LevelChip level={3} count={0} />
+        </div>
+      </Section>
+      <Section title="GradeChip">
+        <div className="flex flex-wrap items-center gap-2">
+          <GradeChip grade={1} />
+          <GradeChip grade={2} count={2} />
+          <GradeChip grade={3} count={5} />
+          <GradeChip grade={4} count={1} />
         </div>
       </Section>
 

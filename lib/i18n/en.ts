@@ -6,6 +6,9 @@ const deckCount: PluralForms = { one: "{n} deck", other: "{n} decks" };
 const rowsNeedFix: PluralForms = { one: "{n} row needs fixing", other: "{n} rows need fixing" };
 
 const words: PluralForms = { one: "{n} word", other: "{n} words" };
+const daysForms: PluralForms = { one: "{n} day", other: "{n} days" };
+const weeksForms: PluralForms = { one: "{n} week", other: "{n} weeks" };
+const yearsForms: PluralForms = { one: "{n} year", other: "{n} years" };
 
 export const en: Dictionary = {
   appName: "Lingomot",
@@ -219,7 +222,8 @@ export const en: Dictionary = {
     },
   },
   levels: { 1: "Don't know", 2: "Unsure", 3: "Good" },
-  intervals: { 1: "right away", 2: "tomorrow", 3: "in 3 days" },
+  grades: { 1: "Don't know", 2: "Hard", 3: "Good", 4: "Easy" },
+  interval: { now: "right away", days: daysForms, weeks: weeksForms, months: "{n} mo", years: yearsForms },
   words,
   deckCount,
 };

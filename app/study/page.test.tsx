@@ -97,7 +97,7 @@ describe("/study", () => {
 
     fireEvent.click(screen.getByRole("button", { name: t.study.check }));
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: new RegExp(t.levels[3]) }));
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t.grades[3]}`) }));
     });
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain(t.study.sessionDone));
 

@@ -21,9 +21,9 @@ function setup(props: Partial<React.ComponentProps<typeof StudySession>> = {}) {
 }
 
 const check = () => fireEvent.click(screen.getByRole("button", { name: t.study.check }));
-const rate = async (level: 1 | 2 | 3) => {
+const rate = async (grade: 1 | 2 | 3 | 4) => {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(t.levels[level]) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${t.grades[grade]}`) }));
   });
 };
 const counter = (text: string) => expect(screen.getByText(text)).toBeTruthy();
@@ -36,7 +36,24 @@ describe("StudySession", () => {
     counter("0 / 2");
     expect(screen.getByRole("progressbar", { name: t.study.progressLabel }).getAttribute("aria-valuemax")).toBe("2");
     expect(screen.getByText("to run")).toBeTruthy();
-    expect(screen.getByRole("button", { name: new RegExp(t.levels[3]) }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: new RegExp(t.grades[3]) }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("підписи кнопок — прогноз планувальника для поточної картки (нове слово: одразу / 1 день / 2 дні / 8 днів)", () => {
+    setup();
+    check();
+    expect(screen.getByRole("button", { name: new RegExp(`^${t.grades[1]}`) }).textContent).toContain("одразу");
+    expect(screen.getByRole("button", { name: new RegExp(`^${t.grades[2]}`) }).textContent).toContain("1 день");
+    expect(screen.getByRole("button", { name: new RegExp(`^${t.grades[3]}`) }).textContent).toContain("2 дні");
+    expect(screen.getByRole("button", { name: new RegExp(`^${t.grades[4]}`) }).textContent).toContain("8 днів");
+  });
+
+  it("клік по «Легко» зберігає оцінку 4 і завершує картку", async () => {
+    const { onRate } = setup();
+    check();
+    await rate(4);
+    expect(onRate).toHaveBeenCalledWith("a", 4, expect.any(Date));
+    counter("1 / 2");
   });
 
   it("клік по оцінці до перевірки нічого не зберігає", async () => {
@@ -82,8 +99,9 @@ describe("StudySession", () => {
     expect(screen.getByRole("status").textContent).toContain(t.study.sessionDone);
     counter("2 / 2");
     expect(screen.getByText("Пройдено: 2 слова")).toBeTruthy();
-    expect(screen.getByText(`${t.levels[2]} 1`)).toBeTruthy();
-    expect(screen.getByText(`${t.levels[3]} 1`)).toBeTruthy();
+    expect(screen.getByText(`${t.grades[2]} 1`)).toBeTruthy();
+    expect(screen.getByText(`${t.grades[3]} 1`)).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`^${t.grades[4]} `))).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: t.study.summary.changeDirection }));
     expect(onExit).toHaveBeenCalledTimes(1);
   });
@@ -95,8 +113,8 @@ describe("StudySession", () => {
     check();
     await rate(3);
     expect(screen.getByText("Пройдено: 1 слово")).toBeTruthy();
-    expect(screen.getByText(`${t.levels[3]} 1`)).toBeTruthy();
-    expect(screen.queryByText(new RegExp(`^${t.levels[1]} `))).toBeNull();
+    expect(screen.getByText(`${t.grades[3]} 1`)).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`^${t.grades[1]} `))).toBeNull();
   });
 
   it("помилка збереження: сповіщення, картка й лічильник на місці, повтор працює", async () => {
@@ -117,7 +135,7 @@ describe("StudySession", () => {
     const onRate = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
     setup({ onRate });
     check();
-    const button = screen.getByRole("button", { name: new RegExp(t.levels[3]) });
+    const button = screen.getByRole("button", { name: new RegExp(t.grades[3]) });
     fireEvent.click(button);
     fireEvent.click(button);
     expect(onRate).toHaveBeenCalledTimes(1);
@@ -128,7 +146,7 @@ describe("StudySession", () => {
   it("після «Перевірити» фокус переходить на кнопки оцінки", () => {
     setup();
     check();
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: new RegExp(t.levels[1]) }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: new RegExp(t.grades[1]) }));
   });
 
   it("«Вийти» посеред сесії викликає onExit", () => {

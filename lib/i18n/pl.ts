@@ -15,6 +15,27 @@ const rowsNeedFix: PluralForms = {
   other: "{n} wiersza wymaga poprawy",
 };
 
+const daysForms: PluralForms = {
+  one: "{n} dzień",
+  few: "{n} dni",
+  many: "{n} dni",
+  other: "{n} dnia",
+};
+
+const weeksForms: PluralForms = {
+  one: "{n} tydzień",
+  few: "{n} tygodnie",
+  many: "{n} tygodni",
+  other: "{n} tygodnia",
+};
+
+const yearsForms: PluralForms = {
+  one: "{n} rok",
+  few: "{n} lata",
+  many: "{n} lat",
+  other: "{n} roku",
+};
+
 const words: PluralForms = {
   one: "{n} słowo",
   few: "{n} słowa",
@@ -239,7 +260,8 @@ export const pl: Dictionary = {
     },
   },
   levels: { 1: "Nie znam", 2: "Niepewnie", 3: "Dobrze" },
-  intervals: { 1: "od razu", 2: "jutro", 3: "za 3 dni" },
+  grades: { 1: "Nie wiem", 2: "Trudne", 3: "Dobrze", 4: "Łatwe" },
+  interval: { now: "od razu", days: daysForms, weeks: weeksForms, months: "{n} mies.", years: yearsForms },
   words,
   deckCount,
 };
