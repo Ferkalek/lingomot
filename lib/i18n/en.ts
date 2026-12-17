@@ -172,7 +172,7 @@ export const en: Dictionary = {
     },
     sheet: {
       urlLabel: "Link to the sheet",
-      urlHint: "The sheet must be open to anyone with the link. A — word, B — translation; C (level 1–3) and D (date) are optional.",
+      urlHint: "The sheet must be open to anyone with the link. A — word, B — translation.",
       load: "Load",
     },
     text: {

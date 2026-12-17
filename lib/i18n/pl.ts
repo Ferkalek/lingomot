@@ -210,7 +210,7 @@ export const pl: Dictionary = {
     },
     sheet: {
       urlLabel: "Link do arkusza",
-      urlHint: "Arkusz musi być dostępny dla wszystkich, którzy mają link. A — słowo, B — tłumaczenie; C (poziom 1–3) i D (data) są opcjonalne.",
+      urlHint: "Arkusz musi być dostępny dla wszystkich, którzy mają link. A — słowo, B — tłumaczenie.",
       load: "Wczytaj",
     },
     text: {
