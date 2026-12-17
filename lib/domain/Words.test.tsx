@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Card } from "./types";
 import { sortWords } from "./words";
+import { emptyFsrsProgress } from "./fsrs";
 
 function card(id: string, term: string, translation = "x"): Card {
-  const progress = { level: 1 as const, lastShownAt: null };
+  const progress = emptyFsrsProgress();
   return { id, deckId: "d", term, translation, progress: { forward: progress, reverse: progress }, createdAt: "", updatedAt: "" };
 }
 

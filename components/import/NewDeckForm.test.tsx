@@ -1,3 +1,4 @@
+import { emptyFsrsProgress, levelOf } from "@/lib/domain/fsrs";
 import "fake-indexeddb/auto";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,7 +15,7 @@ const SHEET_URL = `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=0`;
 
 beforeEach(async () => {
   router.push.mockClear();
-  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+  await repo.importAll({ version: 2, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -186,10 +187,10 @@ describe("NewDeckForm: Google Таблиця", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalled());
     const [deck] = await repo.listDecks();
     const cards = (await repo.listCards(deck!.id)).sort((a, b) => a.term.localeCompare(b.term));
-    expect(cards.map((c) => [c.term, c.translation, c.progress.forward.level])).toEqual([["cat", "кіт", 1], ["run", "бігти", 3]]);
+    expect(cards.map((c) => [c.term, c.translation, levelOf(c.progress.forward)])).toEqual([["cat", "кіт", 1], ["run", "бігти", 3]]);
     expect(cards[1]!.progress.forward.lastShownAt).not.toBeNull();
     expect(cards[0]!.progress.forward.lastShownAt).toBeNull();
-    expect(cards[1]!.progress.reverse).toEqual({ level: 1, lastShownAt: null });
+    expect(cards[1]!.progress.reverse).toEqual(emptyFsrsProgress());
     expect(router.push).toHaveBeenCalledWith(`/deck?id=${deck!.id}`);
   });
 

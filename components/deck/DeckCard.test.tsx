@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Card, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 import { DeckCard } from "./DeckCard";
+import { fromLegacyLevel } from "@/lib/domain/fsrs";
 
 const deck: Deck = { id: "d 1", title: "IT & Tech", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" };
 
@@ -12,7 +13,7 @@ function card(forward: Level, reverse: Level = 1): Card {
     deckId: deck.id,
     term: "a",
     translation: "b",
-    progress: { forward: { level: forward, lastShownAt: null }, reverse: { level: reverse, lastShownAt: null } },
+    progress: { forward: fromLegacyLevel(forward, "2026-12-01T10:00:00.000Z", new Date(2026, 11, 2, 12)), reverse: fromLegacyLevel(reverse, "2026-12-01T10:00:00.000Z", new Date(2026, 11, 2, 12)) },
     createdAt: deck.createdAt,
     updatedAt: deck.createdAt,
   };

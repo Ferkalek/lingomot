@@ -61,7 +61,7 @@ describe("словники інтерфейсу", () => {
   }
 
   it("форми множини: є всі категорії мови, кожна містить {n}", () => {
-    const pluralKeys = ["words", "deckCount", "shown.daysAgo", "importPage.preview.needFix"];
+    const pluralKeys = ["words", "deckCount", "shown.daysAgo", "importPage.preview.needFix", "interval.days", "interval.weeks", "interval.years"];
     const dicts: [Locale, typeof uk][] = [["uk", uk], ["en", en], ["pl", pl]];
     for (const [locale, dict] of dicts) {
       const categories = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;

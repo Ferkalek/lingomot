@@ -8,6 +8,7 @@ import { SessionSummary } from "@/components/study/SessionSummary";
 import { StudySession } from "@/components/study/StudySession";
 import { StudySetup } from "@/components/study/StudySetup";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { fromLegacyLevel } from "@/lib/domain/fsrs";
 import type { Card, Deck, Direction } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 
@@ -47,7 +48,7 @@ export function FlashCardDemo() {
         revealed={revealed}
         onCheck={() => setRevealed(true)}
       />
-      <RatingButtons disabled={!revealed} onRate={reset} />
+      <RatingButtons intervals={SAMPLE_INTERVALS} disabled={!revealed} onRate={reset} />
     </div>
   );
 }
@@ -65,19 +66,22 @@ export function AnswerCheckDemo() {
 export function RatingButtonsDisabledDemo() {
   return (
     <div className="mx-auto max-w-study">
-      <RatingButtons disabled onRate={() => undefined} />
+      <RatingButtons intervals={SAMPLE_INTERVALS} disabled onRate={() => undefined} />
     </div>
   );
 }
 
 const nowIso = new Date().toISOString();
+
+/** Приклад прогнозу для нової картки: одразу / 1 день / 2 дні / 8 днів */
+const SAMPLE_INTERVALS = { 1: 0, 2: 1, 3: 2, 4: 8 };
 const demoDecks: Deck[] = [
   { id: "d1", title: "IT & Tech", language: "en", createdAt: nowIso, updatedAt: nowIso },
   { id: "d2", title: "Подорожі", createdAt: nowIso, updatedAt: nowIso },
 ];
 
 function demoWord(id: string, term: string, translation: string, shownAt: string | null, level: 1 | 3): Card {
-  const progress = { level, lastShownAt: shownAt };
+  const progress = fromLegacyLevel(level, shownAt, new Date());
   return { id, deckId: "d1", term, translation, progress: { forward: progress, reverse: progress }, createdAt: nowIso, updatedAt: nowIso };
 }
 
@@ -126,7 +130,7 @@ export function StudySessionDemo() {
 export function SessionSummaryDemo() {
   return (
     <div className="mx-auto max-w-study">
-      <SessionSummary total={8} counts={{ 1: 0, 2: 3, 3: 5 }} onChangeDirection={() => undefined} />
+      <SessionSummary total={8} counts={{ 1: 0, 2: 2, 3: 5, 4: 1 }} onChangeDirection={() => undefined} />
     </div>
   );
 }

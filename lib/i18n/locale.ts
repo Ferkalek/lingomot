@@ -14,12 +14,31 @@ export function isAvailableLocale(value: unknown): value is Locale {
   return AVAILABLE_LOCALES.some((locale) => locale === value);
 }
 
+/** Найкраща підтримувана мова браузера; якщо збігів немає — типова мова. */
+export function detectBrowserLocale(preferences: readonly string[]): Locale {
+  for (const preference of preferences) {
+    const base = preference.toLowerCase().split(/[-_]/)[0];
+    if (isAvailableLocale(base)) return base;
+  }
+  return "en";
+}
+
 export function readLocale(storage?: ReadableStorage): Locale {
   try {
     const value = (storage ?? window.localStorage).getItem(LOCALE_STORAGE_KEY);
     return isAvailableLocale(value) ? value : DEFAULT_LOCALE;
   } catch {
     return DEFAULT_LOCALE; // сховище недоступне (SSR, приватний режим)
+  }
+}
+
+/** Читає явний вибір користувача, відрізняючи його від типової мови. */
+export function readSavedLocale(storage?: ReadableStorage): Locale | null {
+  try {
+    const value = (storage ?? window.localStorage).getItem(LOCALE_STORAGE_KEY);
+    return isAvailableLocale(value) ? value : null;
+  } catch {
+    return null;
   }
 }
 

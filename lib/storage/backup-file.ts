@@ -1,4 +1,4 @@
-import type { BackupV1 } from "./backup";
+import type { BackupV2 } from "./backup";
 
 /** Ім'я файлу копії за локальною датою: `lingomot-backup-2026-12-04.json`. */
 export function backupFileName(now: Date): string {
@@ -7,6 +7,6 @@ export function backupFileName(now: Date): string {
 }
 
 /** Зручний для читання JSON (відступ 2) — копію можна відкрити й переглянути. */
-export function serializeBackup(backup: BackupV1): string {
+export function serializeBackup(backup: BackupV2): string {
   return JSON.stringify(backup, null, 2);
 }

@@ -95,7 +95,7 @@ describe.each(["en", "pl"] as const)("інтерфейс: %s", (locale) => {
     fireEvent.click(screen.getByRole("button", { name: dict().study.check }));
     await screen.findByText(dict().study.result.match);
     expect(cyrillicLeaks()).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${dict().levels[3]}`) }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${dict().grades[3]}`) }));
     await screen.findByText(dict().study.sessionDone);
     expect(cyrillicLeaks()).toEqual([]);
   });

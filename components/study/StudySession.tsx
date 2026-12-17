@@ -1,7 +1,7 @@
 "use client";
 
 import { langAttribute } from "@/lib/domain/languages";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FlashCard } from "@/components/study/FlashCard";
 import { RatingButtons } from "@/components/study/RatingButtons";
@@ -10,8 +10,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { previewIntervals } from "@/lib/domain/fsrs";
 import { buildSession, currentCard, isFinished, rateCurrent } from "@/lib/domain/queue";
-import type { Card, Direction, Level } from "@/lib/domain/types";
+import type { Card, Direction, Grade } from "@/lib/domain/types";
 import { useT } from "@/lib/i18n/react";
 import { describeError } from "@/lib/storage";
 
@@ -24,7 +25,7 @@ type StudySessionProps = {
   /** Код мови слів колоди для `lang` на іноземних словах (WCAG 3.1.2) */
   language?: string;
   /** Зберегти оцінку (`Repository.rateCard`). Сесія просувається лише після успіху, тож вихід посеред сесії нічого не втрачає. */
-  onRate: (cardId: string, level: Level, now: Date) => Promise<void>;
+  onRate: (cardId: string, grade: Grade, now: Date) => Promise<void>;
   onExit: () => void;
 };
 
@@ -36,8 +37,8 @@ export function StudySession({ title, cards, direction, language, onRate, onExit
   const [revealed, setRevealed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
-  /** Остання оцінка кожного слова за сесію (id → рівень): з неї будується підсумок */
-  const [lastLevels, setLastLevels] = useState<Readonly<Record<string, Level>>>({});
+  /** Остання оцінка кожного слова за сесію (id → оцінка): з неї будується підсумок */
+  const [lastGrades, setLastGrades] = useState<Readonly<Record<string, Grade>>>({});
   const savingRef = useRef(false);
   const ratingsRef = useRef<HTMLDivElement>(null);
 
@@ -47,19 +48,24 @@ export function StudySession({ title, cards, direction, language, onRate, onExit
   }, [revealed]);
 
   const card = currentCard(session);
+  // Підписи кнопок: прогноз планувальника для поточної картки (змінюється разом із карткою)
+  const intervals = useMemo(
+    () => (card === undefined ? undefined : previewIntervals(card.progress[direction], new Date())),
+    [card, direction],
+  );
 
-  async function handleRate(level: Level) {
+  async function handleRate(grade: Grade) {
     if (!revealed || savingRef.current) return;
     const now = new Date();
-    const { session: next, rated } = rateCurrent(session, level, now);
+    const { session: next, rated } = rateCurrent(session, grade, now);
     if (rated === undefined) return;
     savingRef.current = true;
     setSaving(true);
     setError(undefined);
     try {
-      await onRate(rated.id, level, now);
+      await onRate(rated.id, grade, now);
       setSession(next);
-      setLastLevels((previous) => ({ ...previous, [rated.id]: level }));
+      setLastGrades((previous) => ({ ...previous, [rated.id]: grade }));
       setValue("");
       setRevealed(false);
     } catch (failure) {
@@ -88,8 +94,8 @@ export function StudySession({ title, cards, direction, language, onRate, onExit
   );
 
   if (card === undefined || isFinished(session)) {
-    const counts: Record<Level, number> = { 1: 0, 2: 0, 3: 0 };
-    for (const level of Object.values(lastLevels)) counts[level] += 1;
+    const counts: Record<Grade, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    for (const grade of Object.values(lastGrades)) counts[grade] += 1;
     return (
       <>
         {header}
@@ -114,7 +120,7 @@ export function StudySession({ title, cards, direction, language, onRate, onExit
         />
         {error !== undefined ? <Notice variant="error" title={describeError(error, t)} /> : null}
         <div ref={ratingsRef}>
-          <RatingButtons disabled={!revealed || saving} onRate={handleRate} />
+          {intervals === undefined ? null : <RatingButtons intervals={intervals} disabled={!revealed || saving} onRate={handleRate} />}
         </div>
       </div>
     </>

@@ -16,6 +16,7 @@ import { Toast } from "@/components/ui/Toast";
 import { t } from "@/lib/i18n";
 import { parseText } from "@/lib/import/parse-text";
 import { toEditableRows } from "@/lib/import/rows";
+import { fromLegacyLevel } from "@/lib/domain/fsrs";
 import type { Card, Deck, Level } from "@/lib/domain/types";
 import { BackupError } from "@/lib/storage/backup";
 import { RepositoryError } from "@/lib/storage/repository";
@@ -112,7 +113,7 @@ export function DeckListDemo() {
 }
 
 const wordsNow = new Date(2026, 11, 4, 12);
-const wordProgress = (level: Level, shown: Date | null) => ({ level, lastShownAt: shown ? shown.toISOString() : null });
+const wordProgress = (level: Level, shown: Date | null) => fromLegacyLevel(level, shown ? shown.toISOString() : null, wordsNow);
 const initialWords: Card[] = [
   { id: "w1", deckId: "demo", term: "run", translation: "бігти", progress: { forward: wordProgress(3, new Date(2026, 11, 1)), reverse: wordProgress(1, null) }, createdAt: demoNow, updatedAt: demoNow },
   { id: "w2", deckId: "demo", term: "apple", translation: "яблуко", progress: { forward: wordProgress(2, new Date(2026, 11, 3)), reverse: wordProgress(1, null) }, createdAt: demoNow, updatedAt: demoNow },

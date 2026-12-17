@@ -1,5 +1,6 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { buildSession, currentCard, isFinished, rateCurrent } from "./queue";
+import { emptyFsrsProgress, fromLegacyLevel, scheduleReview } from "./fsrs";
 import type { Card, Level, Progress } from "./types";
 
 const originalTz = process.env.TZ;
@@ -8,8 +9,9 @@ afterAll(() => {
   else process.env.TZ = originalTz;
 });
 
-const fresh = (): Progress => ({ level: 1, lastShownAt: null });
-const shown = (level: Level, at: Date): Progress => ({ level, lastShownAt: at.toISOString() });
+const fresh = (): Progress => emptyFsrsProgress();
+/** Картка, показана в момент `at` з рівнем старої схеми: due за тим самим розкладом (0/1/3 дні) */
+const shown = (level: Level, at: Date): Progress => fromLegacyLevel(level, at.toISOString(), at);
 function card(id: string, forward: Progress = fresh(), reverse: Progress = fresh()): Card {
   return {
     id, deckId: "d1", term: id, translation: `${id}-tr`,
@@ -52,7 +54,7 @@ describe.each(["Europe/Warsaw", "America/New_York"])("queue у зоні %s", (tz
 
     it("рівень 1, що вже показувався, — серед прострочених за датою", () => {
       use();
-      const cards = [card("n"), card("l1", shown(1, new Date(2026, 5, 15, 9))), card("l2", shown(2, new Date(2026, 5, 10)))];
+      const cards = [card("n"), card("l1", shown(1, new Date(2026, 5, 15, 0, 30))), card("l2", shown(2, new Date(2026, 5, 10)))];
       expect(ids(buildSession(cards, "forward", now).queue)).toEqual(["l2", "l1", "n"]);
     });
 
@@ -82,20 +84,22 @@ describe.each(["Europe/Warsaw", "America/New_York"])("queue у зоні %s", (tz
 
     it("некоректна дата показу — на початку прострочених", () => {
       use();
-      const cards = [card("old", shown(2, new Date(2026, 5, 1))), card("bad", { level: 3, lastShownAt: "x" })];
+      const cards = [card("old", shown(2, new Date(2026, 5, 1))), card("bad", { ...emptyFsrsProgress(), state: "review", lastShownAt: "x", due: "x", stability: 3 })];
       expect(ids(buildSession(cards, "forward", now).queue)).toEqual(["bad", "old"]);
     });
   });
 
   describe("rateCurrent", () => {
-    it("оцінка 2 або 3 завершує картку й збільшує completed", () => {
+    it("оцінка 2, 3 або 4 завершує картку й збільшує completed", () => {
       use();
       let s = buildSession([card("a"), card("b"), card("c")], "forward", now);
       expect(currentCard(s)?.id).toBe("a");
       s = rateCurrent(s, 2, now).session;
-      s = rateCurrent(s, 3, now).session;
+      s = rateCurrent(s, 4, now).session;
       expect(ids(s.queue)).toEqual(["c"]);
       expect([s.completed, s.total]).toEqual([2, 3]);
+      s = rateCurrent(s, 3, now).session;
+      expect([s.completed, s.total]).toEqual([3, 3]);
     });
 
     it("оцінка 1 повертає картку в кінець черги, completed і total не змінюються", () => {
@@ -105,11 +109,11 @@ describe.each(["Europe/Warsaw", "America/New_York"])("queue у зоні %s", (tz
       s = r.session;
       expect(ids(s.queue)).toEqual(["b", "c", "a"]);
       expect([s.completed, s.total]).toEqual([0, 3]);
-      expect(s.queue[2]?.progress.forward).toEqual({ level: 1, lastShownAt: now.toISOString() });
+      expect(s.queue[2]?.progress.forward).toEqual(scheduleReview(fresh(), 1, now));
       expect(r.rated?.id).toBe("a");
     });
 
-    it("єдина картка з оцінкою 1 лишається в сесії, доки не оцінять 2/3", () => {
+    it("єдина картка з оцінкою 1 лишається в сесії, доки не оцінять 2–4", () => {
       use();
       let s = buildSession([card("a")], "forward", now);
       s = rateCurrent(s, 1, now).session;
@@ -123,7 +127,7 @@ describe.each(["Europe/Warsaw", "America/New_York"])("queue у зоні %s", (tz
       use();
       const s = buildSession([card("a")], "reverse", now);
       const { rated } = rateCurrent(s, 3, now);
-      expect(rated?.progress.reverse).toEqual({ level: 3, lastShownAt: now.toISOString() });
+      expect(rated?.progress.reverse).toEqual(scheduleReview(fresh(), 3, now));
       expect(rated?.progress.forward).toEqual(fresh());
     });
 

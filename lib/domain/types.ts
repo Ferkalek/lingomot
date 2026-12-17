@@ -1,6 +1,6 @@
 /** Доменні типи (00-product.md, «Сутності»). */
 
-/** 1 — не знаю, 2 — невпевнено, 3 — добре */
+/** Похідний показник для чіпів (`levelOf`, ADR-039), не зберігається: 1 — не знаю, 2 — невпевнено, 3 — добре */
 export type Level = 1 | 2 | 3;
 
 /** forward: слово → переклад; reverse: переклад → слово */
@@ -17,13 +17,6 @@ export interface Deck {
   updatedAt: string;
 }
 
-export interface Progress {
-  /** За замовчуванням 1 */
-  level: Level;
-  /** null = ще не показувалось у цьому напрямку */
-  lastShownAt: string | null;
-}
-
 export interface Card {
   id: string;
   deckId: string;
@@ -35,4 +28,41 @@ export interface Card {
   progress: Record<Direction, Progress>;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Оцінка повторення (ADR-037): 1 — «Не знаю» (Again), 2 — «Важко» (Hard),
+ * 3 — «Добре» (Good), 4 — «Легко» (Easy). Значення збігаються з рейтингами планувальника.
+ */
+export type Grade = 1 | 2 | 3 | 4;
+
+/** Стан картки в планувальнику. Без хвилинних кроків (ADR-038) трапляються лише `new` і `review`. */
+export type CardState = "new" | "learning" | "review" | "relearning";
+
+/** Стан повторення одного напрямку картки (ADR-039). Рівня для чіпів тут немає — його дає `levelOf`. */
+export interface Progress {
+  /** ISO UTC; null = ще не показувалось у цьому напрямку */
+  lastShownAt: string | null;
+  /** ISO UTC; null для нової картки. Для «Не знаю» — момент оцінки, інакше — початок локального дня */
+  due: string | null;
+  /** Стабільність, дні (0 для нової) */
+  stability: number;
+  /** Складність 1…10 (0 для нової) */
+  difficulty: number;
+  state: CardState;
+  reps: number;
+  lapses: number;
+}
+
+/** Запис журналу повторень (ADR-039, таблиця `reviews`). UI немає; збирається для майбутньої оптимізації. */
+export interface ReviewLog {
+  id: string;
+  cardId: string;
+  deckId: string;
+  direction: Direction;
+  grade: Grade;
+  /** ISO UTC */
+  reviewedAt: string;
+  before: Progress;
+  after: Progress;
 }

@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { DeckCard } from "@/components/deck/DeckCard";
 import { GroupHeading } from "@/components/ui/GroupHeading";
 import { Input } from "@/components/ui/Input";
+import { GradeChip } from "@/components/ui/GradeChip";
 import { LevelChip } from "@/components/ui/LevelChip";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Notice } from "@/components/ui/Notice";
@@ -19,6 +20,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { AnswerCheckDemo, FlashCardDemo, RatingButtonsDisabledDemo, SessionSummaryDemo, StudySessionDemo, StudySetupDemo } from "./study-demos";
 import { ClosableNoticeDemo, DeckEditorDemo, DeckListDemo, DialogDemo, EditableRowsDemo, PwaDemo, ErrorFallbackDemo, SegmentedDemo, ToastDemo, WordListDemo } from "./demos";
+import { emptyFsrsProgress, fromLegacyLevel } from "@/lib/domain/fsrs";
 import type { Card as WordCard, Deck, Level } from "@/lib/domain/types";
 import { t } from "@/lib/i18n";
 
@@ -29,7 +31,7 @@ const demoCards: WordCard[] = [1, 1, 2, 3, 3, 3].map((level, i) => ({
   deckId: "demo",
   term: "term",
   translation: "translation",
-  progress: { forward: { level: level as Level, lastShownAt: null }, reverse: { level: 1, lastShownAt: null } },
+  progress: { forward: fromLegacyLevel(level as Level, now, new Date(now)), reverse: emptyFsrsProgress() },
   createdAt: now,
   updatedAt: now,
 }));
@@ -96,6 +98,14 @@ export default function DesignPage() {
           <LevelChip size="sm" level={3} count={2} />
           <LevelChip level={2} count={2} />
           <LevelChip level={3} count={0} />
+        </div>
+      </Section>
+      <Section title="GradeChip">
+        <div className="flex flex-wrap items-center gap-2">
+          <GradeChip grade={1} />
+          <GradeChip grade={2} count={2} />
+          <GradeChip grade={3} count={5} />
+          <GradeChip grade={4} count={1} />
         </div>
       </Section>
 

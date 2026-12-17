@@ -1,3 +1,4 @@
+import { levelOf } from "./fsrs";
 import { languageName } from "./languages";
 import type { Card, Deck, Direction, Level } from "./types";
 
@@ -55,6 +56,6 @@ export function groupDecks(decks: readonly Deck[], locale?: string): DeckGroup[]
 /** Скільки слів на кожному рівні в обраному напрямку (для міні-розподілу на картці колоди). */
 export function countLevels(cards: readonly Card[], direction: Direction): Record<Level, number> {
   const counts: Record<Level, number> = { 1: 0, 2: 0, 3: 0 };
-  for (const card of cards) counts[card.progress[direction].level] += 1;
+  for (const card of cards) counts[levelOf(card.progress[direction])] += 1;
   return counts;
 }

@@ -1,43 +1,49 @@
 "use client";
 
 import { cx } from "@/lib/cx";
-import type { Level } from "@/lib/domain/types";
-import { useT } from "@/lib/i18n/react";
+import type { Grade } from "@/lib/domain/types";
+import { formatInterval } from "@/lib/i18n/interval";
+import { useLocale, useT } from "@/lib/i18n/react";
 
-const LEVELS: readonly Level[] = [1, 2, 3];
+const GRADES: readonly Grade[] = [1, 2, 3, 4];
 
-const styles: Record<Level, string> = {
-  1: "border-line-strong bg-mint text-text",
-  2: "border-warn bg-warn-surface text-warn",
-  3: "border-primary bg-primary-tint text-primary",
+const styles: Record<Grade, string> = {
+  1: "border-line-strong bg-mint text-text hover:bg-surface",
+  2: "border-warn bg-warn-surface text-warn hover:bg-surface",
+  3: "border-primary bg-primary-tint text-primary hover:bg-surface",
+  4: "border-primary bg-primary text-on-primary hover:bg-primary-hover",
 };
 
 type RatingButtonsProps = {
-  onRate: (level: Level) => void;
+  /** Оцінка 1–4: «Не знаю / Важко / Добре / Легко» (ADR-037) */
+  onRate: (grade: Grade) => void;
+  /** Прогнозований інтервал кожної оцінки в днях (`previewIntervals`); 0 = «одразу» */
+  intervals: Record<Grade, number>;
   /** Поки відповідь не відкрито: aria-disabled, клік ігнорується, елемент лишається фокусованим */
   disabled?: boolean;
 };
 
-/** Оцінка знання: «Не знаю / Невпевнено / Добре» з підписом інтервалу (ADR-015). Підпис — текстом, не лише кольором. */
-export function RatingButtons({ onRate, disabled = false }: RatingButtonsProps) {
+/** Оцінка знання: чотири кнопки з підписом інтервалу від планувальника. Оцінка — ще й текстом, не лише кольором. */
+export function RatingButtons({ onRate, intervals, disabled = false }: RatingButtonsProps) {
   const t = useT();
+  const locale = useLocale();
   return (
-    <div role="group" aria-label={t.study.rateGroup} className="grid grid-cols-3 gap-2">
-      {LEVELS.map((level) => (
+    <div role="group" aria-label={t.study.rateGroup} className="grid grid-cols-4 gap-2">
+      {GRADES.map((grade) => (
         <button
-          key={level}
+          key={grade}
           type="button"
           aria-disabled={disabled || undefined}
           onClick={() => {
-            if (!disabled) onRate(level);
+            if (!disabled) onRate(grade);
           }}
           className={cx(
-            "flex h-bar flex-col items-center justify-center rounded-base border px-1 transition-colors duration-150 hover:bg-surface aria-disabled:pointer-events-none aria-disabled:opacity-50",
-            styles[level],
+            "flex h-bar flex-col items-center justify-center rounded-base border px-1 text-center transition-colors duration-150 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+            styles[grade],
           )}
         >
-          <span className="text-sm font-semibold">{t.levels[level]}</span>
-          <span className="text-caption">{t.intervals[level]}</span>
+          <span className="text-sm font-semibold">{t.grades[grade]}</span>
+          <span className="text-caption">{formatInterval(intervals[grade], locale, t)}</span>
         </button>
       ))}
     </div>

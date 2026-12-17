@@ -12,7 +12,7 @@ const repo = getRepository();
 
 beforeEach(async () => {
   nav.params = new URLSearchParams();
-  await repo.importAll({ version: 1, exportedAt: new Date().toISOString(), decks: [], cards: [] });
+  await repo.importAll({ version: 2, exportedAt: new Date().toISOString(), decks: [], cards: [], reviews: [] });
 });
 
 describe("/add", () => {

@@ -21,6 +21,27 @@ const daysAgo: PluralForms = {
   other: "{n} дня тому",
 };
 
+const daysForms: PluralForms = {
+  one: "{n} день",
+  few: "{n} дні",
+  many: "{n} днів",
+  other: "{n} дня",
+};
+
+const weeksForms: PluralForms = {
+  one: "{n} тиждень",
+  few: "{n} тижні",
+  many: "{n} тижнів",
+  other: "{n} тижня",
+};
+
+const yearsForms: PluralForms = {
+  one: "{n} рік",
+  few: "{n} роки",
+  many: "{n} років",
+  other: "{n} року",
+};
+
 const words: PluralForms = {
   one: "{n} слово",
   few: "{n} слова",
@@ -240,7 +261,10 @@ export const uk = {
     },
   },
   levels: { 1: "Не знаю", 2: "Невпевнено", 3: "Добре" },
-  intervals: { 1: "одразу", 2: "завтра", 3: "через 3 дні" },
+  /** Кнопки оцінки в тренажері й чіпи підсумку сесії (ADR-037) */
+  grades: { 1: "Не знаю", 2: "Важко", 3: "Добре", 4: "Легко" },
+  /** Прогнозований інтервал під кнопкою оцінки: дні → тижні → місяці → роки */
+  interval: { now: "одразу", days: daysForms, weeks: weeksForms, months: "{n} міс.", years: yearsForms },
   words,
   deckCount,
 };
