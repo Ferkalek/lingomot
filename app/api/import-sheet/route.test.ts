@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_BYTES, POST } from "./route";
+import { MAX_IMPORT_BYTES } from "@/lib/import/constants";
+import { POST } from "./route";
 
 const ID = "1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
 
@@ -96,12 +97,12 @@ describe("POST /api/import-sheet", () => {
   });
 
   it("завеликий content-length і завелике тіло → too_large", async () => {
-    stubFetch(csv("x", { "Content-Length": String(MAX_BYTES + 1) }));
+    stubFetch(csv("x", { "Content-Length": String(MAX_IMPORT_BYTES + 1) }));
     const res = await call({ sheetId: ID });
     expect(res.status).toBe(413);
     expect(await errorOf(res)).toBe("too_large");
 
-    stubFetch(csv("a".repeat(MAX_BYTES + 1)));
+    stubFetch(csv("a".repeat(MAX_IMPORT_BYTES + 1)));
     expect(await errorOf(await call({ sheetId: ID }))).toBe("too_large");
   });
 

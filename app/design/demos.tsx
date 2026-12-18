@@ -6,6 +6,7 @@ import { DeckEditor } from "@/components/deck/DeckEditor";
 import { DeckList } from "@/components/deck/DeckList";
 import { EditableRows } from "@/components/import/EditableRows";
 import { InstallNotice } from "@/components/pwa/InstallPrompt";
+import { SupportNotice } from "@/components/support/SupportPrompt";
 import { UpdateNotice } from "@/components/pwa/UpdatePrompt";
 import { WordList } from "@/components/deck/WordList";
 import { Dialog } from "@/components/ui/Dialog";
@@ -165,6 +166,7 @@ export function PwaDemo() {
       <UpdateNotice onApply={noop} />
       <InstallNotice mode="native" onInstall={noop} onDismiss={noop} />
       <InstallNotice mode="ios" onInstall={noop} onDismiss={noop} />
+      <SupportNotice onSupport={noop} onLater={noop} />
     </div>
   );
 }

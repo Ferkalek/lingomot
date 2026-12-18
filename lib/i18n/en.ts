@@ -45,6 +45,15 @@ export const en: Dictionary = {
       confirmAction: "Replace",
     },
   },
+  support: {
+    title: "Enjoying Lingomot?",
+    description: "The app is free and ad-free. If it's useful to you, you can support its creator.",
+    koFi: "Support on Ko-fi",
+    monobank: "Support with Monobank",
+    later: "Not now",
+    settingsTitle: "Support the creator",
+    settingsDescription: "Choose a convenient way to support Lingomot.",
+  },
   deckPage: {
     pageTitle: "Deck",
     allDecks: "All decks",

@@ -9,7 +9,7 @@ afterEach(() => vi.unstubAllGlobals());
 describe("AppBootstrap", () => {
   it("нічого не рендерить, ставить lang і просить persist один раз", async () => {
     const persist = vi.fn().mockResolvedValue(true);
-    vi.stubGlobal("navigator", { storage: { persist } });
+    vi.stubGlobal("navigator", { language: "uk-UA", languages: ["uk-UA"], storage: { persist } });
     document.documentElement.lang = "";
 
     const { container, unmount } = render(<AppBootstrap />);

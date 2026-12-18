@@ -78,6 +78,15 @@ export const pl: Dictionary = {
       confirmAction: "Zastąp",
     },
   },
+  support: {
+    title: "Podoba Ci się Lingomot?",
+    description: "Aplikacja jest bezpłatna i bez reklam. Jeśli jest dla Ciebie przydatna, możesz wesprzeć jej twórcę.",
+    koFi: "Wesprzyj przez Ko-fi",
+    monobank: "Wesprzyj przez Monobank",
+    later: "Nie teraz",
+    settingsTitle: "Wesprzyj twórcę",
+    settingsDescription: "Wybierz wygodny sposób wsparcia Lingomot.",
+  },
   deckPage: {
     pageTitle: "Talia",
     allDecks: "Wszystkie talie",

@@ -9,10 +9,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: `http://localhost:${PORT}` },
   webServer: {
-    command: `npm run build && npx next start -p ${PORT}`,
+    command: `npm run build -- --webpack && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
   },
-  projects: [{ name: "mobile", use: { ...devices["Pixel 7"] } }],
+  projects: [{ name: "mobile", use: { ...devices["Pixel 7"], locale: "uk-UA" } }],
 });

@@ -17,6 +17,7 @@ export function isAvailableLocale(value: unknown): value is Locale {
 /** Найкраща підтримувана мова браузера; якщо збігів немає — типова мова. */
 export function detectBrowserLocale(preferences: readonly string[]): Locale {
   for (const preference of preferences) {
+    if (typeof preference !== "string" || preference.trim() === "") continue;
     const base = preference.toLowerCase().split(/[-_]/)[0];
     if (isAvailableLocale(base)) return base;
   }

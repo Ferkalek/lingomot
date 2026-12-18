@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { createSerwistRoute } from "@serwist/turbopack";
 
 /** Сторінки оболонки (статичний HTML), які кешуються при встановленні service worker. `/design` — лише dev. */
-export const SHELL_PAGES = ["/", "/study", "/add", "/import", "/deck", "/settings"] as const;
+const SHELL_PAGES = ["/", "/study", "/add", "/import", "/deck", "/settings"] as const;
 
 // Ревізія версіонує закешовані сторінки: нова збірка → нові копії. На Vercel — SHA коміту.
 const revision =

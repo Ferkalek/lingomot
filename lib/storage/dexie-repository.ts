@@ -215,6 +215,15 @@ export class DexieRepository implements Repository {
     });
   }
 
+  async countReviewDays(): Promise<number> {
+    const reviews = await this.db.reviews.toArray();
+    const days = new Set(reviews.map(({ reviewedAt }) => {
+      const date = new Date(reviewedAt);
+      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    }));
+    return days.size;
+  }
+
   deleteCard(id: string): Promise<void> {
     return this.db.transaction("rw", this.db.cards, this.db.reviews, async () => {
       await this.db.reviews.where("cardId").equals(id).delete();

@@ -56,7 +56,7 @@ Lingomot — PWA на Next.js для вивчення слів і фраз ін�
 - Компоненти з текстами інтерфейсу — клієнтські (`"use client"`), тексти беруть через `useT()` (`lib/i18n/react`; ADR-031). Статичний `t` — лише в `layout.tsx`/metadata. У `nav-items` і подібних списках зберігати ключі словника, а не тексти.
 - Мережа тільки в `lib/import` і лише через `/api/import-sheet`. Помилки мережі завжди показуються користувачеві зрозумілим текстом.
 - Зовнішні посилання (підтримка автора, ADR-042) — лише звичайний `<a target="_blank" rel="noopener noreferrer">` за кліком користувача. Застосунок не робить запитів до цих хостів, не вантажить їхніх скриптів чи віджетів і нічого не надсилає (аналітика й лічильники — лише на лендингу, ADR-041).
-- Запит на підтримку (`SupportNotice`) — лише на головній, ніколи під час сесії тренажера, і лише коли є мережа; правила показу — тільки в `lib/support/schedule.ts` (ADR-042).
+- Запит на підтримку (`SupportNotice`) — лише на головній, ніколи під час сесії тренажера, і лише коли є мережа; eligibility та розклад — у `lib/support/schedule.ts` (ADR-042), порядок банерів — у `HomePrompts` (ADR-046): підтримка першою, «Не зараз» одразу відкриває інсталяційний банер.
 - Жодного `localStorage` для даних колод. Допустимо лише для дрібних UI-налаштувань (мова інтерфейсу, остання колода й напрямок тренажера) технічний прапорець «постійне сховище вже запитували» (`lf.persist`) і графік запиту на підтримку автора (`lf.support`, ADR-042).
 - Прогрес зберігається окремо для кожного напрямку (`card.progress.forward` / `.reverse`); оцінка в одному напрямку не змінює інший.
 - Перевірка введеної відповіді — лише через `lib/domain/answer.ts`; вона **не** виставляє оцінку автоматично.
@@ -88,3 +88,21 @@ Lingomot — PWA на Next.js для вивчення слів і фраз ін�
 
 Акаунти й вхід; синхронізація між пристроями; запис у Google Таблицю (OAuth/Apps Script); повторний імпорт / merge;
 ліміт сесії; озвучення; оптимізація параметрів FSRS і налаштування цільової утримуваності (ADR-035); гейміфікація; темна тема; аналітика й лічильники (зокрема встановлень) усередині застосунку; віджети оплати, реклама; платна синхронізація. Кожен пункт можна переглянути лише через новий ADR.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

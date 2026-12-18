@@ -1,9 +1,9 @@
 import { SHEET_GID_PATTERN, SHEET_ID_PATTERN } from "@/lib/import/parse-sheet-url";
 import type { ImportErrorCode } from "@/lib/import/errors";
+import { MAX_IMPORT_BYTES } from "@/lib/import/constants";
 
 /** Серверний проксі до Google Таблиць (ADR-004). Будує лише URL на docs.google.com і не йде за редіректами за межі Google. */
 
-export const MAX_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 10_000;
 const MAX_REDIRECTS = 5;
 
@@ -27,7 +27,7 @@ function isAllowedHost(hostname: string): boolean {
 
 async function readLimited(response: Response): Promise<string | null> {
   const declared = Number(response.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_BYTES) return null;
+  if (Number.isFinite(declared) && declared > MAX_IMPORT_BYTES) return null;
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -36,7 +36,7 @@ async function readLimited(response: Response): Promise<string | null> {
     const { done, value } = await reader.read();
     if (done) break;
     total += value.byteLength;
-    if (total > MAX_BYTES) {
+    if (total > MAX_IMPORT_BYTES) {
       await reader.cancel();
       return null;
     }

@@ -84,6 +84,15 @@ export const uk = {
       confirmAction: "Замінити",
     },
   },
+  support: {
+    title: "Подобається Lingomot?",
+    description: "Застосунок безкоштовний і без реклами. Якщо він вам корисний, можете підтримати автора.",
+    koFi: "Підтримати на Ko-fi",
+    monobank: "Підтримати Monobank",
+    later: "Не зараз",
+    settingsTitle: "Підтримати автора",
+    settingsDescription: "Оберіть зручний спосіб підтримати розвиток Lingomot.",
+  },
   deckPage: {
     pageTitle: "Колода",
     allDecks: "Усі колоди",

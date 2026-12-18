@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { ButtonHTMLAttributes, ComponentProps, MouseEvent, ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
-type Variant = "primary" | "secondary" | "quiet" | "danger";
+type Variant = "primary" | "secondary" | "quiet" | "link" | "danger";
 type Size = "md" | "sm";
 
 const variants: Record<Variant, string> = {
   primary: "bg-primary text-on-primary hover:bg-primary-hover",
   secondary: "border border-line-strong bg-surface text-text hover:bg-mint",
   quiet: "text-text hover:bg-mint",
+  link: "text-text underline decoration-current underline-offset-4 hover:text-primary-hover",
   danger: "border border-error bg-surface text-error hover:bg-error-surface",
 };
 
@@ -40,9 +41,9 @@ export function Button(props: ButtonProps) {
   const ariaLabel = props["aria-label"];
 
   const classes = cx(
-    "inline-flex items-center justify-center gap-2 rounded-pill font-semibold transition-colors duration-150 aria-disabled:pointer-events-none aria-disabled:opacity-50",
+    "inline-flex cursor-pointer items-center justify-center gap-2 rounded-pill font-semibold transition-colors duration-150 aria-disabled:pointer-events-none aria-disabled:opacity-50",
     size === "sm" ? "h-control-sm text-sm" : "h-control text-body",
-    iconOnly ? (size === "sm" ? "w-control-sm" : "w-control") : size === "sm" ? "px-4" : "px-6",
+    iconOnly ? (size === "sm" ? "w-control-sm" : "w-control") : variant === "link" ? "px-0" : size === "sm" ? "px-4" : "px-6",
     fullWidth && "w-full",
     variants[variant],
     className,

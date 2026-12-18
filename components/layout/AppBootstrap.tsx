@@ -11,13 +11,16 @@ export function AppBootstrap() {
   const locale = useLocale();
 
   useEffect(() => {
+    applyLocale(locale);
+  }, [locale]);
+
+  useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("lang");
     const locale = isAvailableLocale(requested)
       ? requested
       : readSavedLocale() ?? detectBrowserLocale(navigator.languages?.length ? navigator.languages : [navigator.language]);
     writeLocale(locale);
     setLocale(locale);
-    applyLocale(locale);
   }, []);
 
   useEffect(() => {

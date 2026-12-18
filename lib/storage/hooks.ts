@@ -18,3 +18,8 @@ export function useDecks(): Deck[] | undefined {
 export function useCards(deckId: string | null | undefined): Card[] | undefined {
   return useLiveQuery(() => (deckId ? getRepository().listCards(deckId) : []), [deckId]);
 }
+
+/** Кількість різних локальних днів із повтореннями; `undefined` поки читається IndexedDB. */
+export function useReviewDays(): number | undefined {
+  return useLiveQuery(() => getRepository().countReviewDays(), []);
+}

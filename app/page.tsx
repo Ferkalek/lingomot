@@ -5,7 +5,7 @@ import { DeckList } from "@/components/deck/DeckList";
 import { Container } from "@/components/layout/Container";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { HomePrompts } from "@/components/support/SupportPrompt";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -30,7 +30,7 @@ export default function DecksPage() {
           ) : undefined
         }
       />
-      {decks !== undefined ? <InstallPrompt /> : null}
+      {decks !== undefined ? <HomePrompts /> : null}
       {decks === undefined ? (
         <LoadingState />
       ) : hasDecks ? (
