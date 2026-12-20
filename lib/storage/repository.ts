@@ -53,8 +53,12 @@ export interface Repository {
   updateDeck(id: string, patch: Partial<Pick<Deck, "title" | "language">>): Promise<Deck>;
   /** Нова оцінка: стан картки й запис журналу повторень — в одній транзакції (ADR-039). `not_found`, якщо картки немає. */
   rateCard(id: string, direction: Direction, grade: Grade, now: Date): Promise<Card>;
-  /** Кількість різних локальних календарних днів з оцінками в журналі повторень. */
-  countReviewDays(): Promise<number>;
+  /**
+   * Кількість різних локальних календарних днів з оцінками в журналі повторень.
+   * З `limit` читання зупиняється, щойно знайдено `limit` днів (результат ≤ `limit`): журнал росте без обмеження,
+   * а розкладу підтримки потрібен лише поріг (ADR-042).
+   */
+  countReviewDays(limit?: number): Promise<number>;
   /** Відсутня картка — без помилки. Журнал повторень картки видаляється в тій самій транзакції. */
   deleteCard(id: string): Promise<void>;
   /** Імпорт = одноразове створення колоди в одній транзакції (ADR-014). */

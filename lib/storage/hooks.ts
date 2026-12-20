@@ -19,7 +19,11 @@ export function useCards(deckId: string | null | undefined): Card[] | undefined 
   return useLiveQuery(() => (deckId ? getRepository().listCards(deckId) : []), [deckId]);
 }
 
-/** Кількість різних локальних днів із повтореннями; `undefined` поки читається IndexedDB. */
-export function useReviewDays(): number | undefined {
-  return useLiveQuery(() => getRepository().countReviewDays(), []);
+/**
+ * Кількість різних локальних днів із повтореннями; `undefined` поки читається IndexedDB.
+ * `limit` — рахувати лише до порога (див. `Repository.countReviewDays`). `enabled = false` — журнал не читається, результат 0.
+ */
+export function useReviewDays(limit?: number, enabled = true): number | undefined {
+  const days = useLiveQuery(() => (enabled ? getRepository().countReviewDays(limit) : 0), [limit, enabled]);
+  return enabled ? days : 0;
 }

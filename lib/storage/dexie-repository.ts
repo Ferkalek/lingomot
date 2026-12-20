@@ -215,12 +215,16 @@ export class DexieRepository implements Repository {
     });
   }
 
-  async countReviewDays(): Promise<number> {
-    const reviews = await this.db.reviews.toArray();
-    const days = new Set(reviews.map(({ reviewedAt }) => {
-      const date = new Date(reviewedAt);
-      return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
-    }));
+  async countReviewDays(limit?: number): Promise<number> {
+    const days = new Set<string>();
+    // `until` зупиняє курсор IndexedDB: журнал не вантажиться в пам'ять цілком і не читається далі порога
+    await this.db.reviews
+      .toCollection()
+      .until(() => limit !== undefined && days.size >= limit)
+      .each(({ reviewedAt }) => {
+        const date = new Date(reviewedAt);
+        days.add(`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`);
+      });
     return days.size;
   }
 

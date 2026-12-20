@@ -1,4 +1,5 @@
 import { addLocalDays } from "@/lib/time/days";
+import { MIN_REVIEW_DAYS, SNOOZE_DAYS, SUPPORTED_DAYS } from "./config";
 
 export const SUPPORT_STORAGE_KEY = "lf.support";
 const listeners = new Set<() => void>();
@@ -30,15 +31,15 @@ export function shouldShowSupport({
     const next = new Date(nextShowAt);
     return !Number.isNaN(next.getTime()) && now >= next;
   }
-  return reviewDays >= 7;
+  return reviewDays >= MIN_REVIEW_DAYS;
 }
 
 export function nextAfterLater(now: Date): Date {
-  return addLocalDays(now, 14);
+  return addLocalDays(now, SNOOZE_DAYS);
 }
 
 export function nextAfterSupport(now: Date): Date {
-  return addLocalDays(now, 90);
+  return addLocalDays(now, SUPPORTED_DAYS);
 }
 
 export function readNextSupportAt(): string | null {

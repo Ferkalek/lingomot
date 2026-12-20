@@ -6,7 +6,7 @@ import { Notice } from "@/components/ui/Notice";
 import { useLocale, useT } from "@/lib/i18n/react";
 import { InstallNotice } from "@/components/pwa/InstallPrompt";
 import { useInstallPrompt } from "@/lib/pwa/install";
-import { supportMethods } from "@/lib/support/config";
+import { MIN_REVIEW_DAYS, supportMethods } from "@/lib/support/config";
 import { deferSupportUntil, getServerNextSupportAt, nextAfterLater, nextAfterSupport, readNextSupportAt, shouldShowSupport, subscribeSupport } from "@/lib/support/schedule";
 import { useReviewDays } from "@/lib/storage/hooks";
 import { SupportLinks } from "./SupportLinks";
@@ -48,11 +48,12 @@ export function SupportNotice({ onSupport, onLater, className }: SupportNoticePr
 
 /** Обирає один банер для головної: підтримка має пріоритет, а «Не зараз» одразу відкриває інсталяцію. */
 export function HomePrompts() {
-  const reviewDays = useReviewDays();
   const { mode: installMode, install, dismiss } = useInstallPrompt();
   const online = useSyncExternalStore(subscribeOnline, getOnline, getServerOnline);
   const locale = useLocale();
   const nextShowAt = useSyncExternalStore(subscribeSupport, readNextSupportAt, getServerNextSupportAt);
+  // Журнал повторень потрібен лише для першого показу (поки розкладу ще немає) і лише до порога
+  const reviewDays = useReviewDays(MIN_REVIEW_DAYS, nextShowAt === null);
   const [supportAction, setSupportAction] = useState<"support" | "later" | null>(null);
 
   if (reviewDays === undefined || nextShowAt === undefined) return null;
